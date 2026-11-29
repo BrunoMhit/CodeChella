@@ -1,5 +1,6 @@
 package br.com.alura.codechella.config;
 
+import br.com.alura.codechella.application.usecases.ListarEventos;
 import br.com.alura.codechella.application.gateways.RepositorioDeEvento;
 import br.com.alura.codechella.infra.evento.EventoRepository;
 import br.com.alura.codechella.infra.gateways.EventoEntityMapper;
@@ -17,5 +18,10 @@ public class EventoConfig {
     @Bean
     EventoEntityMapper retornoEventoMapper(){
         return new EventoEntityMapper();
+    }
+
+    @Bean
+    ListarEventos listarEventos(RepositorioDeEvento repositorio){
+        return new ListarEventos(repositorio);
     }
 }
