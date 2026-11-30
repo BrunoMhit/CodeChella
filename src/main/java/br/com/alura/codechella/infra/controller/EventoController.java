@@ -1,15 +1,18 @@
 package br.com.alura.codechella.infra.controller;
 
-import br.com.alura.codechella.application.evento.EventoService;
-import org.springframework.beans.factory.annotation.Autowired;
+
+
+import br.com.alura.codechella.application.usecases.ListarEventos;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/eventos")
 public class EventoController {
-    @Autowired
-    private EventoService service;
 
 //    @PostMapping\
 //    @Transactional
@@ -18,9 +21,24 @@ public class EventoController {
 //        var uri = uriBuilder.path("/eventos/{id}").buildAndExpand(dadosEvento.id()).toUri();
 //        return ResponseEntity.created(uri).body(dadosEvento);
 //    }
-//
-//    @GetMapping
-//    public ResponseEntity<List<DadosEvento>> listar() {
-//        return ResponseEntity.ok(service.listarTodos());
-//    }
+    private final ListarEventos listarEventos;
+
+        public EventoController(ListarEventos listarEventos) {
+            this.listarEventos = listarEventos;
+        }
+        @GetMapping
+        public List<EventoDto> listarEventos() {
+            return listarEventos.obterTodosEventos().stream()
+                    .map(e -> new EventoDto(
+                            e.getUuid(),
+                            e.getCategoria(),
+                            e.getDescricao(),
+                            e.getDateTime(),
+                            e.getEndereco().getCep(),
+                            e.getEndereco().getNumero(),
+                            e.getEndereco().getComplemento()
+                    ))
+                    .collect(Collectors.toList());
+        }
+
 }
