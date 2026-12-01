@@ -4,6 +4,7 @@ import br.com.alura.codechella.domain.evento.Evento;
 import br.com.alura.codechella.infra.evento.EventoEntity;
 import br.com.alura.codechella.infra.evento.EventoRepository;
 import org.junit.jupiter.api.Test;
+import br.com.alura.codechella.domain.ingresso.TipoIngresso;
 
 import java.util.List;
 
@@ -43,5 +44,42 @@ class RepositorioDeEventoJpaTest {
 
         verify(repository).findAll();
         verifyNoInteractions(mapper);
+    }
+
+    @Test
+    void deveCadastrarEvento() {
+        Evento evento = mock(Evento.class);
+        Evento eventoSalvo = mock(Evento.class);
+
+        EventoEntity entity = new EventoEntity();
+        EventoEntity entitySalva = new EventoEntity();
+        entitySalva.setId(1L);
+
+        when(evento.getTipoIngressos()).thenReturn(List.of());
+        when(mapper.toEntity(evento)).thenReturn(entity);
+        when(repository.save(entity)).thenReturn(entitySalva);
+        when(mapper.toDomain(entitySalva)).thenReturn(eventoSalvo);
+        Evento resultado = repositorio.cadastrarEvento(evento);
+        assertSame(eventoSalvo, resultado);
+
+        verify(mapper).toEntity(evento);
+        verify(repository).save(entity);
+        verify(mapper).toDomain(entitySalva);
+    }
+
+    @Test
+    void deveImpedirCadastroDeEventoComTiposDeIngresso() {
+        Evento evento = mock(Evento.class);
+        TipoIngresso tipoIngresso = mock(TipoIngresso.class);
+
+        when(evento.getTipoIngressos())
+                .thenReturn(List.of(tipoIngresso));
+
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> repositorio.cadastrarEvento(evento)
+        );
+
+        verifyNoInteractions(repository, mapper);
     }
 }
