@@ -7,6 +7,7 @@ import br.com.alura.codechella.infra.gateways.EventoEntityMapper;
 import br.com.alura.codechella.infra.gateways.RepositorioDeEventoJpa;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import br.com.alura.codechella.application.usecases.CriarEvento;
 
 @Configuration
 public class EventoConfig {
@@ -23,5 +24,10 @@ public class EventoConfig {
     @Bean
     ListarEventos listarEventos(RepositorioDeEvento repositorio){
         return new ListarEventos(repositorio);
+    }
+
+    @Bean
+    CriarEvento criarEvento(RepositorioDeEvento repositorio){
+        return new CriarEvento(repositorio);
     }
 }
