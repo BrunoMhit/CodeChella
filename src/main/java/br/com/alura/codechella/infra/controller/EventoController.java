@@ -2,10 +2,15 @@ package br.com.alura.codechella.infra.controller;
 
 
 
+import br.com.alura.codechella.application.evento.DadosCadastroEvento;
+import br.com.alura.codechella.application.usecases.CriarEvento;
 import br.com.alura.codechella.application.usecases.ListarEventos;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import br.com.alura.codechella.domain.evento.Endereco;
+import br.com.alura.codechella.domain.evento.Evento;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.stream.Collectors;
@@ -13,32 +18,53 @@ import java.util.stream.Collectors;
 @RestController
 @RequestMapping("/eventos")
 public class EventoController {
-
-//    @PostMapping\
-//    @Transactional
-//    public ResponseEntity cadastrar(@RequestBody @Valid DadosCadastroEvento dadosCadastro, UriComponentsBuilder uriBuilder) {
-//        DadosEvento dadosEvento = service.cadastrarEvento(dadosCadastro);
-//        var uri = uriBuilder.path("/eventos/{id}").buildAndExpand(dadosEvento.id()).toUri();
-//        return ResponseEntity.created(uri).body(dadosEvento);
-//    }
+    private final CriarEvento criarEvento;
     private final ListarEventos listarEventos;
 
-        public EventoController(ListarEventos listarEventos) {
-            this.listarEventos = listarEventos;
-        }
-        @GetMapping
-        public List<EventoDto> listarEventos() {
-            return listarEventos.obterTodosEventos().stream()
-                    .map(e -> new EventoDto(
-                            e.getUuid(),
-                            e.getCategoria(),
-                            e.getDescricao(),
-                            e.getDateTime(),
-                            e.getEndereco().getCep(),
-                            e.getEndereco().getNumero(),
-                            e.getEndereco().getComplemento()
-                    ))
-                    .collect(Collectors.toList());
-        }
+    public EventoController(CriarEvento criarEvento,
+                            ListarEventos listarEventos) {
+        this.criarEvento = criarEvento;
+        this.listarEventos = listarEventos;
+    }
+
+    @PostMapping
+    public ResponseEntity<EventoDto> cadastrarEvento(
+            @RequestBody @Valid DadosCadastroEvento dados) {
+
+        Endereco endereco = new Endereco(
+                dados.endereco().cep(),
+                dados.endereco().numero(),
+                dados.endereco().complemento()
+        );
+
+        Evento evento = new Evento(
+                dados.categoria(),
+                dados.descricao(),
+                dados.data(),
+                endereco
+        );
+
+        Evento salvo = criarEvento.cadastrarEvento(evento);
+
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(converterParaDto(salvo));
+    }
+    @GetMapping
+    public List<EventoDto> listarEventos() {
+        return listarEventos.obterTodosEventos().stream()
+                .map(this::converterParaDto)
+                .collect(Collectors.toList());
+    }
+    private EventoDto converterParaDto(Evento evento) {
+        return new EventoDto(
+                evento.getUuid(),
+                evento.getCategoria(),
+                evento.getDescricao(),
+                evento.getDateTime(),
+                evento.getEndereco().getCep(),
+                evento.getEndereco().getNumero(),
+                evento.getEndereco().getComplemento()
+        );
+    }
 
 }
