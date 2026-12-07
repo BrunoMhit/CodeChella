@@ -5,6 +5,8 @@ import br.com.alura.codechella.domain.evento.Evento;
 import br.com.alura.codechella.infra.evento.EventoRepository;
 import org.springframework.transaction.annotation.Transactional;
 import br.com.alura.codechella.infra.evento.EventoEntity;
+import java.util.Optional;
+import java.util.UUID;
 
 import java.util.List;
 import java.util.stream.Collectors;
@@ -39,5 +41,11 @@ public class RepositorioDeEventoJpa implements RepositorioDeEvento {
         return repositorio.findAll().stream()
                 .map(mapper::toDomain)
                 .collect(Collectors.toList());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<Evento> buscarPorUuid(UUID uuid) {
+        return repositorio.findByUuid(uuid).map(mapper::toDomain);
     }
 }

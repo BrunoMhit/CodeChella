@@ -8,6 +8,8 @@ import br.com.alura.codechella.domain.ingresso.TipoIngresso;
 
 import java.util.List;
 
+import java.util.Optional;
+import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
@@ -81,5 +83,45 @@ class RepositorioDeEventoJpaTest {
         );
 
         verifyNoInteractions(repository, mapper);
+    }
+
+
+    @Test
+    void deveBuscarEventoPorUuid() {
+        UUID uuid = UUID.randomUUID();
+
+        EventoEntity entity = new EventoEntity();
+        entity.setUuid(uuid);
+
+        Evento evento = mock(Evento.class);
+
+        when(repository.findByUuid(uuid))
+                .thenReturn(Optional.of(entity));
+
+        when(mapper.toDomain(entity))
+                .thenReturn(evento);
+
+        Optional<Evento> resultado = repositorio.buscarPorUuid(uuid);
+
+        assertTrue(resultado.isPresent());
+        assertSame(evento, resultado.get());
+
+        verify(repository).findByUuid(uuid);
+        verify(mapper).toDomain(entity);
+    }
+
+    @Test
+    void deveRetornarOptionalVazioQuandoEventoNaoExistir() {
+        UUID uuid = UUID.randomUUID();
+
+        when(repository.findByUuid(uuid))
+                .thenReturn(Optional.empty());
+
+        Optional<Evento> resultado = repositorio.buscarPorUuid(uuid);
+
+        assertTrue(resultado.isEmpty());
+
+        verify(repository).findByUuid(uuid);
+        verifyNoInteractions(mapper);
     }
 }
