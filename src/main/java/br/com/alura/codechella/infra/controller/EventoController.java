@@ -11,7 +11,8 @@ import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
+import br.com.alura.codechella.application.usecases.BuscarEvento;
+import java.util.UUID;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -20,11 +21,14 @@ import java.util.stream.Collectors;
 public class EventoController {
     private final CriarEvento criarEvento;
     private final ListarEventos listarEventos;
+    private final BuscarEvento buscarEvento;
 
     public EventoController(CriarEvento criarEvento,
-                            ListarEventos listarEventos) {
+                            ListarEventos listarEventos,
+                            BuscarEvento buscarEvento) {
         this.criarEvento = criarEvento;
         this.listarEventos = listarEventos;
+        this.buscarEvento = buscarEvento;
     }
 
     @PostMapping
@@ -65,6 +69,13 @@ public class EventoController {
                 evento.getEndereco().getNumero(),
                 evento.getEndereco().getComplemento()
         );
+    }
+
+    @GetMapping("/{uuid}")
+    public ResponseEntity<EventoDto> buscarEventoPorUuid(
+            @PathVariable UUID uuid){
+        return buscarEvento.buscarPorUuid(uuid).map(this::converterParaDto).map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
 }
