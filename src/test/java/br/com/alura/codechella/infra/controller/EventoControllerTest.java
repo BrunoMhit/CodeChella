@@ -133,4 +133,12 @@ class EventoControllerTest {
 
         verify(buscarEvento).buscarPorUuid(uuid);
     }
+
+    @Test
+    void deveRetornar400QuandoUuidForInvalido() throws Exception {
+        mockMvc.perform(get("/eventos/{uuid}", "uuid-inválido"))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(buscarEvento);
+    }
 }
