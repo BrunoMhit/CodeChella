@@ -16,6 +16,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
+import java.util.Optional;
+import java.util.UUID;
 import br.com.alura.codechella.application.usecases.BuscarEvento;
 
 @WebMvcTest(EventoController.class)
@@ -103,5 +105,32 @@ class EventoControllerTest {
                 .andExpect(jsonPath("$.length()").value(4));
 
         verifyNoInteractions(criarEvento);
+    }
+
+    @Test
+    void deveBuscarEventoPorUuid() throws Exception {
+        Evento evento = criarEventoDeTeste();
+        UUID uuid = evento.getUuid();
+        when(buscarEvento.buscarPorUuid(uuid))
+                .thenReturn(Optional.of(evento));
+
+        mockMvc.perform(get("/eventos/{uuid}", uuid))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.uuid").value(uuid.toString()))
+                .andExpect(jsonPath("$.descricao").value(evento.getDescricao()));
+
+        verify(buscarEvento).buscarPorUuid(uuid);
+    }
+
+    @Test
+    void deveRetornar404QuandoEventoNaoExistir() throws Exception {
+        UUID uuid = UUID.randomUUID();
+        when(buscarEvento.buscarPorUuid(uuid))
+                .thenReturn(Optional.empty());
+
+        mockMvc.perform(get("/eventos/{uuid}", uuid))
+                .andExpect(status().isNotFound());
+
+        verify(buscarEvento).buscarPorUuid(uuid);
     }
 }
