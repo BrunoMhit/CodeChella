@@ -9,7 +9,7 @@ import java.util.UUID;
 import java.util.Objects;
 
 public class Evento {
-    private UUID uuid;
+    private final UUID uuid;
     private Categoria categoria;
     private String descricao;
     private LocalDateTime dateTime;
@@ -22,7 +22,7 @@ public class Evento {
         this.dateTime = dateTime;
         this.endereco = endereco;
 
-        gerarIdentificador();
+        this.uuid = UUID.randomUUID();
     }
 
     public Evento(UUID uuid, Categoria categoria, String descricao, LocalDateTime dateTime, Endereco endereco){
@@ -32,10 +32,6 @@ public class Evento {
         this.dateTime = dateTime;
         this.endereco = endereco;
 
-    }
-
-    private void gerarIdentificador() {
-        this.uuid = UUID.randomUUID();
     }
 
     public void incluiNovoTipoDeIngressoAoEvento(TipoIngresso tipoIngresso){

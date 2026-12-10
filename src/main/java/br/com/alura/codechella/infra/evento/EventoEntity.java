@@ -16,6 +16,7 @@ public class EventoEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Column(nullable = false, unique = true, updatable = false)
     private UUID uuid;
 
     @Enumerated(EnumType.STRING)
