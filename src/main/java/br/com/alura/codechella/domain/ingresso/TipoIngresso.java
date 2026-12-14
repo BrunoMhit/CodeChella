@@ -7,14 +7,31 @@ public class TipoIngresso {
     private Double valor;
     private int totalDisponivel;
 
-    public TipoIngresso(Setor setor, Definicao definicao, Double valor, int totalDisponivel){
+    public TipoIngresso(Setor setor, Definicao definicao,
+                        Double valor, int totalDisponivel) {
+
+        if (setor == null) {
+            throw new IllegalArgumentException(
+                    "O setor do ingresso é obrigatório.");
+        }
+        if (definicao == null) {
+            throw new IllegalArgumentException(
+                    "A definição do ingresso é obrigatória.");
+        }
+        if (valor == null || !Double.isFinite(valor) || valor < 0) {
+            throw new IllegalArgumentException(
+                    "O valor do ingresso deve ser válido e não negativo.");
+        }
+        if (totalDisponivel < 0) {
+            throw new IllegalArgumentException(
+                    "A quantidade disponível não pode ser negativa.");
+        }
+
         this.setor = setor;
         this.definicao = definicao;
         this.valor = valor;
         this.totalDisponivel = totalDisponivel;
     }
-    //Apenas os getters
-
 
     public Setor getSetor() {
         return setor;
