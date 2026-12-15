@@ -2,9 +2,9 @@ package br.com.alura.codechella.domain.ingresso;
 
 public class TipoIngresso {
 
-    private Setor setor;
-    private Definicao definicao;
-    private Double valor;
+    private final Setor setor;
+    private final Definicao definicao;
+    private final Double valor;
     private int totalDisponivel;
 
     public TipoIngresso(Setor setor, Definicao definicao,
