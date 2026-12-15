@@ -33,6 +33,10 @@ public class TipoIngresso {
         this.totalDisponivel = totalDisponivel;
     }
 
+    public boolean possuiDisponibilidade() {
+        return totalDisponivel > 0;
+    }
+
     public Setor getSetor() {
         return setor;
     }

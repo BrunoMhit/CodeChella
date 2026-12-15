@@ -65,4 +65,20 @@ class TipoIngressoTest {
         TipoIngresso ingresso = new TipoIngresso(Setor.PISTA, Definicao.INTEIRA, 150.0, 0);
         assertEquals(0, ingresso.getTotalDisponivel());
     }
+
+    @Test
+    void devePossuirDisponibilidadeQuandoHouverIngressos() {
+        TipoIngresso ingresso = new TipoIngresso(
+                Setor.PISTA, Definicao.INTEIRA, 150.0, 100);
+
+        assertTrue(ingresso.possuiDisponibilidade());
+    }
+
+    @Test
+    void naoDevePossuirDisponibilidadeQuandoEstoqueForZero() {
+        TipoIngresso ingresso = new TipoIngresso(
+                Setor.PISTA, Definicao.INTEIRA, 150.0, 0);
+
+        assertFalse(ingresso.possuiDisponibilidade());
+    }
 }
