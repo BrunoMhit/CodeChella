@@ -14,7 +14,7 @@ public class Evento {
     private String descricao;
     private LocalDateTime dateTime;
     private Endereco endereco;
-    private List<TipoIngresso> tipoIngressos = new ArrayList<>();
+    private final List<TipoIngresso> tipoIngressos = new ArrayList<>();
 
     public Evento(Categoria categoria, String descricao, LocalDateTime dateTime, Endereco endereco) {
         this.categoria = categoria;
@@ -77,6 +77,6 @@ public class Evento {
     }
 
     public List<TipoIngresso> getTipoIngressos() {
-        return tipoIngressos;
+        return List.copyOf(tipoIngressos);
     }
 }

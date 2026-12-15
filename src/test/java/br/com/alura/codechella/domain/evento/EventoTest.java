@@ -89,4 +89,16 @@ class EventoTest {
 
         assertEquals(2, evento.getTipoIngressos().size());
     }
+    @Test
+    void deveImpedirModificacaoExternaDaListaDeIngressos() {
+        Evento evento = criarEventoDeTeste();
+
+        TipoIngresso ingresso = new TipoIngresso(
+                Setor.PISTA, Definicao.INTEIRA, 150.0, 100);
+
+        assertThrows(UnsupportedOperationException.class,
+                () -> evento.getTipoIngressos().add(ingresso));
+
+        assertTrue(evento.getTipoIngressos().isEmpty());
+    }
 }
