@@ -34,7 +34,21 @@ public class Evento {
 
     }
 
-    public void incluiNovoTipoDeIngressoAoEvento(TipoIngresso tipoIngresso){
+    public void incluiNovoTipoDeIngressoAoEvento(TipoIngresso tipoIngresso) {
+        if (tipoIngresso == null) {
+            throw new IllegalArgumentException(
+                    "O tipo de ingresso não pode ser do tipo nulo");
+        }
+
+        boolean jaExiste = tipoIngressos.stream()
+                .anyMatch(tipo ->
+                        tipo.getSetor() == tipoIngresso.getSetor()
+                                && tipo.getDefinicao() == tipoIngresso.getDefinicao());
+        if (jaExiste) {
+            throw new IllegalArgumentException(
+                    "Já tem um tipo de ingresso com esse setor e definição");
+        }
+
         this.tipoIngressos.add(tipoIngresso);
     }
 
