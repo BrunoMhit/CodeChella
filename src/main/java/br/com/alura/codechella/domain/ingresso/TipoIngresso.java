@@ -51,6 +51,20 @@ public class TipoIngresso {
         this.totalDisponivel -= quantidade;
     }
 
+    public void reporEstoque(int quantidade) {
+        if (quantidade <= 0) {
+            throw new IllegalArgumentException(
+                    "Deve ser maior que zero.");
+        }
+
+        if (quantidade > Integer.MAX_VALUE - totalDisponivel) {
+            throw new IllegalArgumentException(
+                    "A quantidade excede o limite de estoque.");
+        }
+
+        this.totalDisponivel += quantidade;
+    }
+
     public Setor getSetor() {
         return setor;
     }

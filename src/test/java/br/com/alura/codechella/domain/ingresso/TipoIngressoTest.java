@@ -136,4 +136,60 @@ class TipoIngressoTest {
 
         assertEquals(100, ingresso.getTotalDisponivel());
     }
+
+    @Test
+    void deveReporEstoqueDeIngressos() {
+        TipoIngresso ingresso = new TipoIngresso(
+                Setor.PISTA, Definicao.INTEIRA, 150.0, 100);
+
+        ingresso.reporEstoque(50);
+
+        assertEquals(150, ingresso.getTotalDisponivel());
+    }
+
+    @Test
+    void deveRestabelecerDisponibilidadeDeIngressoEsgotado() {
+        TipoIngresso ingresso = new TipoIngresso(
+                Setor.PISTA, Definicao.INTEIRA, 150.0, 0);
+
+        ingresso.reporEstoque(20);
+
+        assertEquals(20, ingresso.getTotalDisponivel());
+        assertTrue(ingresso.possuiDisponibilidade());
+    }
+
+    @Test
+    void deveImpedirReposicaoComQuantidadeZero() {
+        TipoIngresso ingresso = new TipoIngresso(
+                Setor.PISTA, Definicao.INTEIRA, 150.0, 100);
+
+        assertThrows(IllegalArgumentException.class,
+                () -> ingresso.reporEstoque(0));
+
+        assertEquals(100, ingresso.getTotalDisponivel());
+    }
+
+    @Test
+    void deveImpedirReposicaoComQuantidadeNegativa() {
+        TipoIngresso ingresso = new TipoIngresso(
+                Setor.PISTA, Definicao.INTEIRA, 150.0, 100);
+
+        assertThrows(IllegalArgumentException.class,
+                () -> ingresso.reporEstoque(-10));
+
+        assertEquals(100, ingresso.getTotalDisponivel());
+    }
+
+    @Test
+    void deveImpedirReposicaoAcimaDoLimiteDeEstoque() {
+        TipoIngresso ingresso = new TipoIngresso(
+                Setor.PISTA, Definicao.INTEIRA,
+                150.0, Integer.MAX_VALUE);
+
+        assertThrows(IllegalArgumentException.class,
+                () -> ingresso.reporEstoque(1));
+
+        assertEquals(Integer.MAX_VALUE,
+                ingresso.getTotalDisponivel());
+    }
 }
