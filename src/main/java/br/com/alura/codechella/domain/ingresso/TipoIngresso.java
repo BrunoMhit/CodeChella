@@ -37,6 +37,20 @@ public class TipoIngresso {
         return totalDisponivel > 0;
     }
 
+    public void reduzirEstoque(int quantidade) {
+        if (quantidade <= 0) {
+            throw new IllegalArgumentException(
+                    "Deve ser maior que zero.");
+        }
+
+        if (quantidade > totalDisponivel) {
+            throw new IllegalArgumentException(
+                    "Estoque insuficiente de ingressos.");
+        }
+
+        this.totalDisponivel -= quantidade;
+    }
+
     public Setor getSetor() {
         return setor;
     }
