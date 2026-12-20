@@ -220,4 +220,30 @@ class TipoIngressoTest {
         assertEquals(50, ingresso.getTotalDisponivel());
         assertTrue(ingresso.possuiDisponibilidade());
     }
+
+    @Test
+    void deveImpedirReducaoAposEsgotamentoDoEstoque() {
+        TipoIngresso ingresso = new TipoIngresso(
+                Setor.PISTA, Definicao.INTEIRA, 150.0, 100);
+
+        ingresso.reduzirEstoque(100);
+
+        assertThrows(IllegalArgumentException.class,
+                () -> ingresso.reduzirEstoque(1));
+
+        assertEquals(0, ingresso.getTotalDisponivel());
+        assertFalse(ingresso.possuiDisponibilidade());
+    }
+
+    @Test
+    void devePermitirReposicaoAteLimiteMaximoDeEstoque() {
+        TipoIngresso ingresso = new TipoIngresso(
+                Setor.PISTA, Definicao.INTEIRA,
+                150.0, Integer.MAX_VALUE - 10);
+
+        ingresso.reporEstoque(10);
+
+        assertEquals(Integer.MAX_VALUE,
+                ingresso.getTotalDisponivel());
+    }
 }
