@@ -7,6 +7,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.Objects;
+import br.com.alura.codechella.domain.ingresso.Definicao;
+import br.com.alura.codechella.domain.ingresso.Setor;
+import java.util.Optional;
 
 public class Evento {
     private final UUID uuid;
@@ -34,16 +37,18 @@ public class Evento {
 
     }
 
-    public void incluiNovoTipoDeIngressoAoEvento(TipoIngresso tipoIngresso) {
+    public void incluiNovoTipoDeIngressoAoEvento(
+            TipoIngresso tipoIngresso) {
+
         if (tipoIngresso == null) {
             throw new IllegalArgumentException(
                     "O tipo de ingresso não pode ser do tipo nulo");
         }
 
-        boolean jaExiste = tipoIngressos.stream()
-                .anyMatch(tipo ->
-                        tipo.getSetor() == tipoIngresso.getSetor()
-                                && tipo.getDefinicao() == tipoIngresso.getDefinicao());
+        boolean jaExiste = buscarTipoIngresso(
+                tipoIngresso.getSetor(),
+                tipoIngresso.getDefinicao()).isPresent();
+
         if (jaExiste) {
             throw new IllegalArgumentException(
                     "Já tem um tipo de ingresso com esse setor e definição");
@@ -51,6 +56,21 @@ public class Evento {
 
         this.tipoIngressos.add(tipoIngresso);
     }
+
+    public Optional<TipoIngresso> buscarTipoIngresso(
+            Setor setor, Definicao definicao) {
+
+        if (setor == null || definicao == null) {
+            throw new IllegalArgumentException(
+                    "O setor e a definição são obrigatórios.");
+        }
+
+        return tipoIngressos.stream()
+                .filter(tipo -> tipo.getSetor() == setor
+                        && tipo.getDefinicao() == definicao)
+                .findFirst();
+    }
+
 
     public void aumentaNumeroDeIngressoPorTipo(){
         //implementar aqui, uma classe não poded só ter get e set, regra de negócio vai aqui

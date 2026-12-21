@@ -4,7 +4,7 @@ import br.com.alura.codechella.domain.ingresso.Definicao;
 import br.com.alura.codechella.domain.ingresso.Setor;
 import br.com.alura.codechella.domain.ingresso.TipoIngresso;
 import org.junit.jupiter.api.Test;
-
+import java.util.Optional;
 import java.time.LocalDateTime;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -100,5 +100,66 @@ class EventoTest {
                 () -> evento.getTipoIngressos().add(ingresso));
 
         assertTrue(evento.getTipoIngressos().isEmpty());
+    }
+
+    @Test
+    void deveEncontrarTipoIngressoPorSetorEDefinicao() {
+        Evento evento = criarEventoDeTeste();
+
+        TipoIngresso primeiro = new TipoIngresso(
+                Setor.PISTA, Definicao.INTEIRA, 150.0, 100);
+
+        TipoIngresso segundo = new TipoIngresso(
+                Setor.PISTA, Definicao.MEIA, 75.0, 50);
+
+        evento.incluiNovoTipoDeIngressoAoEvento(primeiro);
+        evento.incluiNovoTipoDeIngressoAoEvento(segundo);
+
+        Optional<TipoIngresso> resultado =
+                evento.buscarTipoIngresso(Setor.PISTA, Definicao.MEIA);
+
+        assertTrue(resultado.isPresent());
+        assertSame(segundo, resultado.get());
+    }
+
+    @Test
+    void deveRetornarVazioQuandoTipoIngressoNaoExistir() {
+        Evento evento = criarEventoDeTeste();
+
+        evento.incluiNovoTipoDeIngressoAoEvento(
+                new TipoIngresso(
+                        Setor.PISTA, Definicao.INTEIRA, 150.0, 100));
+
+        assertTrue(evento.buscarTipoIngresso(
+                Setor.CAMAROTE, Definicao.INTEIRA).isEmpty());
+
+        assertTrue(evento.buscarTipoIngresso(
+                Setor.PISTA, Definicao.MEIA).isEmpty());
+    }
+
+    @Test
+    void deveRetornarVazioQuandoEventoNaoPossuirIngressos() {
+        Evento evento = criarEventoDeTeste();
+
+        assertTrue(evento.buscarTipoIngresso(
+                Setor.PISTA, Definicao.INTEIRA).isEmpty());
+    }
+
+    @Test
+    void deveImpedirBuscaComSetorNulo() {
+        Evento evento = criarEventoDeTeste();
+
+        assertThrows(IllegalArgumentException.class,
+                () -> evento.buscarTipoIngresso(
+                        null, Definicao.INTEIRA));
+    }
+
+    @Test
+    void deveImpedirBuscaComDefinicaoNula() {
+        Evento evento = criarEventoDeTeste();
+
+        assertThrows(IllegalArgumentException.class,
+                () -> evento.buscarTipoIngresso(
+                        Setor.PISTA, null));
     }
 }
