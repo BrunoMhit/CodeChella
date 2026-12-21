@@ -72,8 +72,28 @@ public class Evento {
     }
 
 
-    public void aumentaNumeroDeIngressoPorTipo(){
-        //implementar aqui, uma classe não poded só ter get e set, regra de negócio vai aqui
+    public void reduzirEstoqueDeIngresso(
+            Setor setor, Definicao definicao, int quantidade) {
+
+        TipoIngresso ingresso = obterTipoIngresso(setor, definicao);
+
+        ingresso.reduzirEstoque(quantidade);
+    }
+
+    public void reporEstoqueDeIngresso(
+            Setor setor, Definicao definicao, int quantidade) {
+
+        TipoIngresso ingresso = obterTipoIngresso(setor, definicao);
+
+        ingresso.reporEstoque(quantidade);
+    }
+
+    private TipoIngresso obterTipoIngresso(
+            Setor setor, Definicao definicao) {
+
+        return buscarTipoIngresso(setor, definicao)
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Tipo de ingresso não encontrado no evento."));
     }
 
     public UUID getUuid(){

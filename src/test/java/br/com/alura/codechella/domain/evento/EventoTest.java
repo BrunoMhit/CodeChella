@@ -162,4 +162,89 @@ class EventoTest {
                 () -> evento.buscarTipoIngresso(
                         Setor.PISTA, null));
     }
+
+    @Test
+    void deveReduzirEstoqueDeIngressoDoEvento() {
+        Evento evento = criarEventoDeTeste();
+
+        TipoIngresso ingresso = new TipoIngresso(
+                Setor.PISTA, Definicao.INTEIRA, 150.0, 100);
+
+        TipoIngresso outroIngresso = new TipoIngresso(
+                Setor.PISTA, Definicao.MEIA, 75.0, 50);
+
+        evento.incluiNovoTipoDeIngressoAoEvento(ingresso);
+        evento.incluiNovoTipoDeIngressoAoEvento(outroIngresso);
+
+        evento.reduzirEstoqueDeIngresso(
+                Setor.PISTA, Definicao.INTEIRA, 30);
+
+        assertEquals(70, ingresso.getTotalDisponivel());
+        assertEquals(50, outroIngresso.getTotalDisponivel());
+    }
+
+    @Test
+    void deveReporEstoqueDeIngressoDoEvento() {
+        Evento evento = criarEventoDeTeste();
+
+        TipoIngresso ingresso = new TipoIngresso(
+                Setor.PISTA, Definicao.INTEIRA, 150.0, 100);
+
+        evento.incluiNovoTipoDeIngressoAoEvento(ingresso);
+
+        evento.reporEstoqueDeIngresso(
+                Setor.PISTA, Definicao.INTEIRA, 50);
+
+        assertEquals(150, ingresso.getTotalDisponivel());
+    }
+
+    @Test
+    void deveImpedirReducaoDeIngressoInexistente() {
+        Evento evento = criarEventoDeTeste();
+
+        assertThrows(IllegalArgumentException.class,
+                () -> evento.reduzirEstoqueDeIngresso(
+                        Setor.PISTA, Definicao.INTEIRA, 10));
+    }
+
+    @Test
+    void deveImpedirReposicaoDeIngressoInexistente() {
+        Evento evento = criarEventoDeTeste();
+
+        assertThrows(IllegalArgumentException.class,
+                () -> evento.reporEstoqueDeIngresso(
+                        Setor.PISTA, Definicao.INTEIRA, 10));
+    }
+
+    @Test
+    void deveImpedirReducaoComEstoqueInsuficiente() {
+        Evento evento = criarEventoDeTeste();
+
+        TipoIngresso ingresso = new TipoIngresso(
+                Setor.PISTA, Definicao.INTEIRA, 150.0, 100);
+
+        evento.incluiNovoTipoDeIngressoAoEvento(ingresso);
+
+        assertThrows(IllegalArgumentException.class,
+                () -> evento.reduzirEstoqueDeIngresso(
+                        Setor.PISTA, Definicao.INTEIRA, 150));
+
+        assertEquals(100, ingresso.getTotalDisponivel());
+    }
+
+    @Test
+    void deveImpedirReposicaoComQuantidadeInvalida() {
+        Evento evento = criarEventoDeTeste();
+
+        TipoIngresso ingresso = new TipoIngresso(
+                Setor.PISTA, Definicao.INTEIRA, 150.0, 100);
+
+        evento.incluiNovoTipoDeIngressoAoEvento(ingresso);
+
+        assertThrows(IllegalArgumentException.class,
+                () -> evento.reporEstoqueDeIngresso(
+                        Setor.PISTA, Definicao.INTEIRA, -10));
+
+        assertEquals(100, ingresso.getTotalDisponivel());
+    }
 }
