@@ -74,6 +74,12 @@ public class EventoEntityMapper {
                     "Os identificadores dos eventos são diferentes.");
         }
 
+        if (evento.getTipoIngressos().size()
+                != entity.getTipoIngressos().size()) {
+            throw new IllegalArgumentException(
+                    "Os tipos de ingresso do evento não batem.");
+        }
+
         List<TipoIngresso> tipos = new ArrayList<>();
 
         for (TipoIngressoEntity tipoEntity : entity.getTipoIngressos()) {
@@ -82,7 +88,7 @@ public class EventoEntityMapper {
                     tipoEntity.getSetor(),
                     tipoEntity.getDefinicao()
             ).orElseThrow(() -> new IllegalArgumentException(
-                    "Tipo de ingresso não encontrado no domínio."));
+                    "Tipo de ingresso não encontrado no domínio selecionado."));
 
             tipos.add(tipo);
         }

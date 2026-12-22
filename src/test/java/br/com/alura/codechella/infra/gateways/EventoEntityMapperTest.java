@@ -177,4 +177,28 @@ class EventoEntityMapperTest {
 
         assertEquals(50, outroTipo.getTotalDisponivel());
     }
+
+    @Test
+    void deveImpedirAtualizacaoComTipoAdicionalNoDominio() {
+        Evento evento = criarEvento();
+        EventoEntity entity = mapper.toEntity(evento);
+
+        evento.incluiNovoTipoDeIngressoAoEvento(
+                new TipoIngresso(
+                        Setor.CAMAROTE,
+                        Definicao.INTEIRA,
+                        300.0,
+                        50));
+
+        evento.reduzirEstoqueDeIngresso(
+                Setor.PISTA, Definicao.INTEIRA, 30);
+
+        assertThrows(IllegalArgumentException.class,
+                () -> mapper.atualizarEstoque(evento, entity));
+
+        assertEquals(100, entity.getTipoIngressos()
+                .get(0).getTotalDisponivel());
+
+        assertEquals(1, entity.getTipoIngressos().size());
+    }
 }
