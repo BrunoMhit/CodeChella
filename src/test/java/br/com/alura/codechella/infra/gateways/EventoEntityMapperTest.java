@@ -90,4 +90,91 @@ class EventoEntityMapperTest {
         assertEquals(150.0, tipo.getValor());
         assertEquals(100, tipo.getTotalDisponivel());
     }
+
+    @Test
+    void deveAtualizarEstoquePreservandoIdentificadores() {
+        Evento evento = criarEvento();
+        EventoEntity entity = mapper.toEntity(evento);
+
+        entity.setId(1L);
+
+        TipoIngressoEntity tipo = entity.getTipoIngressos().get(0);
+        tipo.setId(10L);
+
+        evento.reduzirEstoqueDeIngresso(
+                Setor.PISTA, Definicao.INTEIRA, 30);
+
+        mapper.atualizarEstoque(evento, entity);
+
+        assertEquals(70, tipo.getTotalDisponivel());
+        assertEquals(1L, entity.getId());
+        assertEquals(10L, tipo.getId());
+        assertSame(tipo, entity.getTipoIngressos().get(0));
+        assertSame(entity, tipo.getEvento());
+    }
+
+    @Test
+    void deveAtualizarEstoqueDeMultiplosTiposDeIngresso() {
+        Evento evento = criarEvento();
+
+        evento.incluiNovoTipoDeIngressoAoEvento(
+                new TipoIngresso(
+                        Setor.CAMAROTE, Definicao.INTEIRA, 300.0, 50));
+
+        EventoEntity entity = mapper.toEntity(evento);
+
+        evento.reduzirEstoqueDeIngresso(
+                Setor.PISTA, Definicao.INTEIRA, 30);
+
+        evento.reporEstoqueDeIngresso(
+                Setor.CAMAROTE, Definicao.INTEIRA, 20);
+
+        mapper.atualizarEstoque(evento, entity);
+
+        assertEquals(70, entity.getTipoIngressos()
+                .get(0).getTotalDisponivel());
+
+        assertEquals(70, entity.getTipoIngressos()
+                .get(1).getTotalDisponivel());
+    }
+
+    @Test
+    void deveImpedirAtualizacaoDeEventosDiferentes() {
+        Evento primeiroEvento = criarEvento();
+        Evento segundoEvento = criarEvento();
+
+        EventoEntity entity = mapper.toEntity(segundoEvento);
+
+        primeiroEvento.reduzirEstoqueDeIngresso(
+                Setor.PISTA, Definicao.INTEIRA, 30);
+
+        assertThrows(IllegalArgumentException.class,
+                () -> mapper.atualizarEstoque(primeiroEvento, entity));
+
+        assertEquals(100, entity.getTipoIngressos()
+                .get(0).getTotalDisponivel());
+    }
+
+    @Test
+    void deveImpedirAtualizacaoParcialDeEstoque() {
+        Evento evento = criarEvento();
+        EventoEntity entity = mapper.toEntity(evento);
+
+        TipoIngressoEntity outroTipo = new TipoIngressoEntity(
+                Setor.CAMAROTE, Definicao.INTEIRA, 300.0, 50);
+
+        outroTipo.setEvento(entity);
+        entity.getTipoIngressos().add(outroTipo);
+
+        evento.reduzirEstoqueDeIngresso(
+                Setor.PISTA, Definicao.INTEIRA, 30);
+
+        assertThrows(IllegalArgumentException.class,
+                () -> mapper.atualizarEstoque(evento, entity));
+
+        assertEquals(100, entity.getTipoIngressos()
+                .get(0).getTotalDisponivel());
+
+        assertEquals(50, outroTipo.getTotalDisponivel());
+    }
 }

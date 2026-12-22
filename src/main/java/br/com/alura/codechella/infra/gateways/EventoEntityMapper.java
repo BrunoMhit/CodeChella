@@ -66,4 +66,30 @@ public class EventoEntityMapper {
         }
         return evento;
     }
+
+    public void atualizarEstoque(Evento evento, EventoEntity entity) {
+
+        if (!evento.getUuid().equals(entity.getUuid())) {
+            throw new IllegalArgumentException(
+                    "Os identificadores dos eventos são diferentes.");
+        }
+
+        List<TipoIngresso> tipos = new ArrayList<>();
+
+        for (TipoIngressoEntity tipoEntity : entity.getTipoIngressos()) {
+
+            TipoIngresso tipo = evento.buscarTipoIngresso(
+                    tipoEntity.getSetor(),
+                    tipoEntity.getDefinicao()
+            ).orElseThrow(() -> new IllegalArgumentException(
+                    "Tipo de ingresso não encontrado no domínio."));
+
+            tipos.add(tipo);
+        }
+
+        for (int i = 0; i < tipos.size(); i++) {
+            entity.getTipoIngressos().get(i)
+                    .setTotalDisponivel(tipos.get(i).getTotalDisponivel());
+        }
+    }
 }
