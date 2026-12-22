@@ -247,4 +247,72 @@ class EventoTest {
 
         assertEquals(100, ingresso.getTotalDisponivel());
     }
+
+    @Test
+    void deveGerenciarOperacoesSucessivasDeEstoque() {
+        Evento evento = criarEventoDeTeste();
+
+        TipoIngresso ingresso = new TipoIngresso(
+                Setor.PISTA, Definicao.INTEIRA, 150.0, 100);
+
+        evento.incluiNovoTipoDeIngressoAoEvento(ingresso);
+
+        evento.reduzirEstoqueDeIngresso(
+                Setor.PISTA, Definicao.INTEIRA, 30);
+
+        evento.reporEstoqueDeIngresso(
+                Setor.PISTA, Definicao.INTEIRA, 20);
+
+        evento.reduzirEstoqueDeIngresso(
+                Setor.PISTA, Definicao.INTEIRA, 10);
+
+        assertEquals(80, ingresso.getTotalDisponivel());
+        assertTrue(ingresso.possuiDisponibilidade());
+    }
+
+    @Test
+    void deveRestabelecerDisponibilidadeDeIngressoDoEvento() {
+        Evento evento = criarEventoDeTeste();
+
+        TipoIngresso ingresso = new TipoIngresso(
+                Setor.PISTA, Definicao.INTEIRA, 150.0, 100);
+
+        evento.incluiNovoTipoDeIngressoAoEvento(ingresso);
+
+        evento.reduzirEstoqueDeIngresso(
+                Setor.PISTA, Definicao.INTEIRA, 100);
+
+        assertEquals(0, ingresso.getTotalDisponivel());
+        assertFalse(ingresso.possuiDisponibilidade());
+
+        evento.reporEstoqueDeIngresso(
+                Setor.PISTA, Definicao.INTEIRA, 50);
+
+        assertEquals(50, ingresso.getTotalDisponivel());
+        assertTrue(ingresso.possuiDisponibilidade());
+    }
+
+    @Test
+    void devePreservarEstoqueAposOperacaoInvalida() {
+        Evento evento = criarEventoDeTeste();
+
+        TipoIngresso ingresso = new TipoIngresso(
+                Setor.PISTA, Definicao.INTEIRA, 150.0, 100);
+
+        evento.incluiNovoTipoDeIngressoAoEvento(ingresso);
+
+        evento.reduzirEstoqueDeIngresso(
+                Setor.PISTA, Definicao.INTEIRA, 30);
+
+        assertThrows(IllegalArgumentException.class,
+                () -> evento.reduzirEstoqueDeIngresso(
+                        Setor.PISTA, Definicao.INTEIRA, 80));
+
+        assertEquals(70, ingresso.getTotalDisponivel());
+
+        evento.reporEstoqueDeIngresso(
+                Setor.PISTA, Definicao.INTEIRA, 20);
+
+        assertEquals(90, ingresso.getTotalDisponivel());
+    }
 }
