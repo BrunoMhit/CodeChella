@@ -315,4 +315,46 @@ class EventoTest {
 
         assertEquals(90, ingresso.getTotalDisponivel());
     }
+
+    @Test
+    void deveManterEstoquesIndependentesAoReduzirIngressos() {
+        Evento primeiroEvento = criarEventoDeTeste();
+        Evento segundoEvento = criarEventoDeTeste();
+
+        TipoIngresso primeiroIngresso = new TipoIngresso(
+                Setor.PISTA, Definicao.INTEIRA, 150.0, 100);
+
+        TipoIngresso segundoIngresso = new TipoIngresso(
+                Setor.PISTA, Definicao.INTEIRA, 150.0, 200);
+
+        primeiroEvento.incluiNovoTipoDeIngressoAoEvento(primeiroIngresso);
+        segundoEvento.incluiNovoTipoDeIngressoAoEvento(segundoIngresso);
+
+        primeiroEvento.reduzirEstoqueDeIngresso(
+                Setor.PISTA, Definicao.INTEIRA, 30);
+
+        assertEquals(70, primeiroIngresso.getTotalDisponivel());
+        assertEquals(200, segundoIngresso.getTotalDisponivel());
+    }
+
+    @Test
+    void deveManterEstoquesIndependentesAoReporIngressos() {
+        Evento primeiroEvento = criarEventoDeTeste();
+        Evento segundoEvento = criarEventoDeTeste();
+
+        TipoIngresso primeiroIngresso = new TipoIngresso(
+                Setor.PISTA, Definicao.INTEIRA, 150.0, 100);
+
+        TipoIngresso segundoIngresso = new TipoIngresso(
+                Setor.PISTA, Definicao.INTEIRA, 150.0, 200);
+
+        primeiroEvento.incluiNovoTipoDeIngressoAoEvento(primeiroIngresso);
+        segundoEvento.incluiNovoTipoDeIngressoAoEvento(segundoIngresso);
+
+        primeiroEvento.reporEstoqueDeIngresso(
+                Setor.PISTA, Definicao.INTEIRA, 50);
+
+        assertEquals(150, primeiroIngresso.getTotalDisponivel());
+        assertEquals(200, segundoIngresso.getTotalDisponivel());
+    }
 }
