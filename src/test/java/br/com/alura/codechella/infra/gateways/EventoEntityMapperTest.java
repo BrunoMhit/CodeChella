@@ -201,4 +201,53 @@ class EventoEntityMapperTest {
 
         assertEquals(1, entity.getTipoIngressos().size());
     }
+
+    @Test
+    void devePreservarEstoqueAtualizadoAoReconstruirEvento() {
+        Evento original = criarEvento();
+        EventoEntity entity = mapper.toEntity(original);
+
+        original.reduzirEstoqueDeIngresso(
+                Setor.PISTA, Definicao.INTEIRA, 30);
+
+        mapper.atualizarEstoque(original, entity);
+
+        Evento reconstruido = mapper.toDomain(entity);
+
+        TipoIngresso ingresso = reconstruido.buscarTipoIngresso(
+                Setor.PISTA, Definicao.INTEIRA).orElseThrow();
+
+        assertEquals(original.getUuid(), reconstruido.getUuid());
+        assertEquals(70, ingresso.getTotalDisponivel());
+        assertTrue(ingresso.possuiDisponibilidade());
+    }
+
+    @Test
+    void deveReconstruirEventoComEstoqueEsgotadoEPermitirReposicao() {
+        Evento original = criarEvento();
+        EventoEntity entity = mapper.toEntity(original);
+
+        original.reduzirEstoqueDeIngresso(
+                Setor.PISTA, Definicao.INTEIRA, 100);
+
+        mapper.atualizarEstoque(original, entity);
+
+        Evento reconstruido = mapper.toDomain(entity);
+
+        TipoIngresso ingresso = reconstruido.buscarTipoIngresso(
+                Setor.PISTA, Definicao.INTEIRA).orElseThrow();
+
+        assertEquals(0, ingresso.getTotalDisponivel());
+        assertFalse(ingresso.possuiDisponibilidade());
+
+        reconstruido.reporEstoqueDeIngresso(
+                Setor.PISTA, Definicao.INTEIRA, 40);
+
+        mapper.atualizarEstoque(reconstruido, entity);
+
+        assertEquals(40, ingresso.getTotalDisponivel());
+        assertTrue(ingresso.possuiDisponibilidade());
+        assertEquals(40, entity.getTipoIngressos()
+                .get(0).getTotalDisponivel());
+    }
 }
