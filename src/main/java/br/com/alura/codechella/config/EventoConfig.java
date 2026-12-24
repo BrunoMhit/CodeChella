@@ -9,6 +9,8 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import br.com.alura.codechella.application.usecases.CriarEvento;
 import br.com.alura.codechella.application.usecases.BuscarEvento;
+import br.com.alura.codechella.application.usecases.ReduzirEstoque;
+import br.com.alura.codechella.application.usecases.ReporEstoque;
 
 @Configuration
 public class EventoConfig {
@@ -35,5 +37,15 @@ public class EventoConfig {
     @Bean
     BuscarEvento buscarEvento(RepositorioDeEvento repositorio) {
         return new BuscarEvento(repositorio);
+    }
+
+    @Bean
+    ReduzirEstoque reduzirEstoque(RepositorioDeEvento repositorio) {
+        return new ReduzirEstoque(repositorio);
+    }
+
+    @Bean
+    ReporEstoque reporEstoque(RepositorioDeEvento repositorio) {
+        return new ReporEstoque(repositorio);
     }
 }
