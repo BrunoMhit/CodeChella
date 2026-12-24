@@ -6,6 +6,8 @@ import br.com.alura.codechella.domain.ingresso.TipoIngresso;
 import br.com.alura.codechella.infra.evento.EventoEntity;
 import br.com.alura.codechella.infra.evento.EnderecoEmbeddable;
 import br.com.alura.codechella.infra.ingresso.TipoIngressoEntity;
+import java.util.HashSet;
+import java.util.Set;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -71,24 +73,29 @@ public class EventoEntityMapper {
 
         if (!evento.getUuid().equals(entity.getUuid())) {
             throw new IllegalArgumentException(
-                    "Os identificadores dos eventos são diferentes.");
+                    "Os identificadores dos eventos não são iguais");
         }
 
         if (evento.getTipoIngressos().size()
                 != entity.getTipoIngressos().size()) {
             throw new IllegalArgumentException(
-                    "Os tipos de ingresso do evento não batem.");
+                    "Os tipos de ingresso do evento não correspondem");
         }
 
         List<TipoIngresso> tipos = new ArrayList<>();
-
+        Set<TipoIngresso> tiposEncontrados = new HashSet<>();
         for (TipoIngressoEntity tipoEntity : entity.getTipoIngressos()) {
 
             TipoIngresso tipo = evento.buscarTipoIngresso(
                     tipoEntity.getSetor(),
                     tipoEntity.getDefinicao()
             ).orElseThrow(() -> new IllegalArgumentException(
-                    "Tipo de ingresso não encontrado no domínio selecionado."));
+                        "Tipo de ingresso não encontrado no domínio selecionado."));
+
+            if (!tiposEncontrados.add(tipo)) {
+                throw new IllegalArgumentException(
+                        "Tipo de ingresso duplicado na entidade.");
+            }
 
             tipos.add(tipo);
         }

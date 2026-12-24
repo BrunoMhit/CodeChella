@@ -250,4 +250,54 @@ class EventoEntityMapperTest {
         assertEquals(40, entity.getTipoIngressos()
                 .get(0).getTotalDisponivel());
     }
+
+    @Test
+    void deveImpedirAtualizacaoComTiposDuplicadosNaEntidade() {
+        Evento evento = criarEvento();
+
+        evento.incluiNovoTipoDeIngressoAoEvento(
+                new TipoIngresso(
+                        Setor.CAMAROTE, Definicao.INTEIRA, 300.0, 50));
+
+        EventoEntity entity = mapper.toEntity(evento);
+
+        TipoIngressoEntity primeiro = entity.getTipoIngressos().get(0);
+        TipoIngressoEntity segundo = entity.getTipoIngressos().get(1);
+
+        segundo.setSetor(Setor.PISTA);
+
+        evento.reduzirEstoqueDeIngresso(
+                Setor.PISTA, Definicao.INTEIRA, 30);
+
+        assertThrows(IllegalArgumentException.class,
+                () -> mapper.atualizarEstoque(evento, entity));
+
+        assertEquals(100, primeiro.getTotalDisponivel());
+        assertEquals(50, segundo.getTotalDisponivel());
+    }
+
+    @Test
+    void deveImpedirAtualizacaoComTipoSemCorrespondencia() {
+        Evento evento = criarEvento();
+
+        evento.incluiNovoTipoDeIngressoAoEvento(
+                new TipoIngresso(
+                        Setor.CAMAROTE, Definicao.INTEIRA, 300.0, 50));
+
+        EventoEntity entity = mapper.toEntity(evento);
+
+        TipoIngressoEntity primeiro = entity.getTipoIngressos().get(0);
+        TipoIngressoEntity segundo = entity.getTipoIngressos().get(1);
+
+        segundo.setDefinicao(Definicao.MEIA);
+
+        evento.reduzirEstoqueDeIngresso(
+                Setor.PISTA, Definicao.INTEIRA, 30);
+
+        assertThrows(IllegalArgumentException.class,
+                () -> mapper.atualizarEstoque(evento, entity));
+
+        assertEquals(100, primeiro.getTotalDisponivel());
+        assertEquals(50, segundo.getTotalDisponivel());
+    }
 }
