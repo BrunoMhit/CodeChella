@@ -7,7 +7,8 @@ import org.springframework.transaction.annotation.Transactional;
 import br.com.alura.codechella.infra.evento.EventoEntity;
 import java.util.Optional;
 import java.util.UUID;
-
+import br.com.alura.codechella.domain.ingresso.Setor;
+import br.com.alura.codechella.domain.ingresso.Definicao;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -47,5 +48,28 @@ public class RepositorioDeEventoJpa implements RepositorioDeEvento {
     @Transactional(readOnly = true)
     public Optional<Evento> buscarPorUuid(UUID uuid) {
         return repositorio.findByUuid(uuid).map(mapper::toDomain);
+    }
+
+    @Override
+    @Transactional
+    public Optional<Evento> reduzirEstoque(
+            UUID uuid, Setor setor, Definicao definicao, int quantidade) {
+        return repositorio.buscarPorUuidParaAtualizacao(uuid)
+                .map(entity -> {
+                    Evento evento = mapper.toDomain(entity);
+                    evento.reduzirEstoqueDeIngresso(setor, definicao, quantidade);mapper.atualizarEstoque(evento, entity);
+                    return evento;
+                });
+    }
+
+    @Override
+    @Transactional
+    public Optional<Evento> reporEstoque(
+            UUID uuid, Setor setor, Definicao definicao, int quantidade) {
+        return repositorio.buscarPorUuidParaAtualizacao(uuid)
+                .map(entity -> {Evento evento = mapper.toDomain(entity);evento.reporEstoqueDeIngresso(setor, definicao, quantidade);
+                    mapper.atualizarEstoque(evento, entity);
+                    return evento;
+                });
     }
 }

@@ -5,7 +5,8 @@ import br.com.alura.codechella.infra.evento.EventoEntity;
 import br.com.alura.codechella.infra.evento.EventoRepository;
 import org.junit.jupiter.api.Test;
 import br.com.alura.codechella.domain.ingresso.TipoIngresso;
-
+import br.com.alura.codechella.domain.ingresso.Setor;
+import br.com.alura.codechella.domain.ingresso.Definicao;
 import java.util.List;
 
 import java.util.Optional;
@@ -124,4 +125,112 @@ class RepositorioDeEventoJpaTest {
         verify(repository).findByUuid(uuid);
         verifyNoInteractions(mapper);
     }
+
+    @Test
+    void deveReduzirEstoqueDeEventoExistente() {
+        UUID uuid = UUID.randomUUID();
+
+        EventoEntity entity = new EventoEntity();
+        Evento evento = mock(Evento.class);
+
+        when(repository.buscarPorUuidParaAtualizacao(uuid))
+                .thenReturn(Optional.of(entity));
+
+        when(mapper.toDomain(entity)).thenReturn(evento);
+
+        Optional<Evento> resultado = repositorio.reduzirEstoque(
+                uuid, Setor.PISTA, Definicao.INTEIRA, 30);
+
+        assertTrue(resultado.isPresent());
+        assertSame(evento, resultado.get());
+
+        verify(repository).buscarPorUuidParaAtualizacao(uuid);
+
+        verify(evento).reduzirEstoqueDeIngresso(
+                Setor.PISTA, Definicao.INTEIRA, 30);
+
+        verify(mapper).atualizarEstoque(evento, entity);
+    }
+    @Test
+    void deveReporEstoqueDeEventoExistente() {
+        UUID uuid = UUID.randomUUID();
+
+        EventoEntity entity = new EventoEntity();
+        Evento evento = mock(Evento.class);
+
+        when(repository.buscarPorUuidParaAtualizacao(uuid))
+                .thenReturn(Optional.of(entity));
+
+        when(mapper.toDomain(entity)).thenReturn(evento);
+
+        Optional<Evento> resultado = repositorio.reporEstoque(
+                uuid, Setor.PISTA, Definicao.INTEIRA, 50);
+
+        assertTrue(resultado.isPresent());
+        assertSame(evento, resultado.get());
+
+        verify(repository).buscarPorUuidParaAtualizacao(uuid);
+
+        verify(evento).reporEstoqueDeIngresso(
+                Setor.PISTA, Definicao.INTEIRA, 50);
+
+        verify(mapper).atualizarEstoque(evento, entity);
+    }
+
+    @Test
+    void deveRetornarVazioAoReduzirEstoqueDeEventoInexistente() {
+        UUID uuid = UUID.randomUUID();
+
+        when(repository.buscarPorUuidParaAtualizacao(uuid))
+                .thenReturn(Optional.empty());
+
+        Optional<Evento> resultado = repositorio.reduzirEstoque(
+                uuid, Setor.PISTA, Definicao.INTEIRA, 30);
+
+        assertTrue(resultado.isEmpty());
+
+        verify(repository).buscarPorUuidParaAtualizacao(uuid);
+        verifyNoInteractions(mapper);
+    }
+
+    @Test
+    void deveRetornarVazioAoReporEstoqueDeEventoInexistente() {
+        UUID uuid = UUID.randomUUID();
+
+        when(repository.buscarPorUuidParaAtualizacao(uuid))
+                .thenReturn(Optional.empty());
+
+        Optional<Evento> resultado = repositorio.reporEstoque(
+                uuid, Setor.PISTA, Definicao.INTEIRA, 50);
+
+        assertTrue(resultado.isEmpty());
+
+        verify(repository).buscarPorUuidParaAtualizacao(uuid);
+        verifyNoInteractions(mapper);
+    }
+
+    @Test
+    void deveImpedirAtualizacaoQuandoReducaoDeEstoqueForInvalida() {
+        UUID uuid = UUID.randomUUID();
+
+        EventoEntity entity = new EventoEntity();
+        Evento evento = mock(Evento.class);
+
+        when(repository.buscarPorUuidParaAtualizacao(uuid))
+                .thenReturn(Optional.of(entity));
+
+        when(mapper.toDomain(entity)).thenReturn(evento);
+
+        doThrow(new IllegalArgumentException(
+                "Estoque insuficiente de ingressos."))
+                .when(evento).reduzirEstoqueDeIngresso(
+                        Setor.PISTA, Definicao.INTEIRA, 150);
+
+        assertThrows(IllegalArgumentException.class,
+                () -> repositorio.reduzirEstoque(
+                        uuid, Setor.PISTA, Definicao.INTEIRA, 150));
+
+        verify(mapper, never()).atualizarEstoque(evento, entity);
+    }
+
 }
