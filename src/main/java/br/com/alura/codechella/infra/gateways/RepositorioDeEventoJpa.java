@@ -11,14 +11,23 @@ import br.com.alura.codechella.domain.ingresso.Setor;
 import br.com.alura.codechella.domain.ingresso.Definicao;
 import java.util.List;
 import java.util.stream.Collectors;
+import br.com.alura.codechella.domain.ingresso.TipoIngresso;
+import br.com.alura.codechella.infra.ingresso.TipoIngressoEntity;
+import br.com.alura.codechella.infra.ingresso.TipoRepository;
 
 public class RepositorioDeEventoJpa implements RepositorioDeEvento {
     private final EventoRepository repositorio;
     private final EventoEntityMapper mapper;
+    private final TipoRepository tipoRepository;
 
-    public RepositorioDeEventoJpa(EventoRepository repositorio, EventoEntityMapper mapper) {
+    public RepositorioDeEventoJpa(
+            EventoRepository repositorio,
+            EventoEntityMapper mapper,
+            TipoRepository tipoRepository) {
+
         this.repositorio = repositorio;
         this.mapper = mapper;
+        this.tipoRepository = tipoRepository;
     }
 
 
@@ -69,6 +78,29 @@ public class RepositorioDeEventoJpa implements RepositorioDeEvento {
         return repositorio.buscarPorUuidParaAtualizacao(uuid)
                 .map(entity -> {Evento evento = mapper.toDomain(entity);evento.reporEstoqueDeIngresso(setor, definicao, quantidade);
                     mapper.atualizarEstoque(evento, entity);
+                    return evento;
+                });
+    }
+
+    @Override
+    @Transactional
+    public Optional<Evento> cadastrarTipoIngresso(
+            UUID uuid, TipoIngresso tipoIngresso) {
+
+        return repositorio.buscarPorUuidParaAtualizacao(uuid)
+                .map(entity -> {
+
+                    Evento evento = mapper.toDomain(entity);
+
+                    evento.incluiNovoTipoDeIngressoAoEvento(tipoIngresso);
+
+                    TipoIngressoEntity tipoEntity =
+                            mapper.toTipoIngressoEntity(tipoIngresso);
+
+                    entity.adicionarTipoIngresso(tipoEntity);
+
+                    tipoRepository.save(tipoEntity);
+
                     return evento;
                 });
     }

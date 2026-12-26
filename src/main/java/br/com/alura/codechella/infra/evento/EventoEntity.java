@@ -90,4 +90,9 @@ public class EventoEntity {
         tipoIngressos.forEach(tipo -> tipo.setEvento(this));
         this.tipoIngressos = tipoIngressos;
     }
+
+    public void adicionarTipoIngresso(TipoIngressoEntity tipo) {
+        tipo.setEvento(this);
+        this.tipoIngressos.add(tipo);
+    }
 }

@@ -30,7 +30,7 @@ public class TipoIngressoEntity {
     @OneToMany(mappedBy = "tipo", cascade = CascadeType.ALL, fetch = FetchType.EAGER)
     @JsonIgnore
     private List<IngressoEntity> ingressos = new ArrayList<>();
-    private TipoIngressoEntity(){}
+    protected TipoIngressoEntity(){}
 
     public TipoIngressoEntity(Setor setor, Definicao definicao, Double valor, int totalDisponivel) {
         this.setor = setor;

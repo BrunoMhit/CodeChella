@@ -8,7 +8,8 @@ import br.com.alura.codechella.domain.ingresso.TipoIngresso;
 import br.com.alura.codechella.domain.ingresso.Setor;
 import br.com.alura.codechella.domain.ingresso.Definicao;
 import java.util.List;
-
+import br.com.alura.codechella.infra.ingresso.TipoRepository;
+import br.com.alura.codechella.infra.ingresso.TipoIngressoEntity;
 import java.util.Optional;
 import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.*;
@@ -18,7 +19,8 @@ class RepositorioDeEventoJpaTest {
 
     private final EventoRepository repository = mock(EventoRepository.class);
     private final EventoEntityMapper mapper = mock(EventoEntityMapper.class);
-    private final RepositorioDeEventoJpa repositorio = new RepositorioDeEventoJpa(repository,mapper);
+    private final TipoRepository tipoRepository = mock(TipoRepository.class);
+    private final RepositorioDeEventoJpa repositorio = new RepositorioDeEventoJpa(repository, mapper, tipoRepository);
 
     @Test
     void deveListarTodosOsEventos() {
@@ -231,6 +233,93 @@ class RepositorioDeEventoJpaTest {
                         uuid, Setor.PISTA, Definicao.INTEIRA, 150));
 
         verify(mapper, never()).atualizarEstoque(evento, entity);
+    }
+
+    @Test
+    void deveCadastrarTipoIngressoEmEventoExistente() {
+        UUID uuid = UUID.randomUUID();
+
+        EventoEntity entity = new EventoEntity();
+        entity.setUuid(uuid);
+        entity.setId(1L);
+
+        Evento evento = mock(Evento.class);
+
+        TipoIngresso tipo = new TipoIngresso(
+                Setor.PISTA, Definicao.INTEIRA, 150.0, 100);
+
+        TipoIngressoEntity tipoEntity = new TipoIngressoEntity(
+                Setor.PISTA, Definicao.INTEIRA, 150.0, 100);
+
+        when(repository.buscarPorUuidParaAtualizacao(uuid))
+                .thenReturn(Optional.of(entity));
+
+        when(mapper.toDomain(entity)).thenReturn(evento);
+
+        when(mapper.toTipoIngressoEntity(tipo))
+                .thenReturn(tipoEntity);
+
+        Optional<Evento> resultado =
+                repositorio.cadastrarTipoIngresso(uuid, tipo);
+
+        assertTrue(resultado.isPresent());
+        assertSame(evento, resultado.get());
+
+        assertEquals(1L, entity.getId());
+        assertEquals(1, entity.getTipoIngressos().size());
+        assertSame(tipoEntity, entity.getTipoIngressos().get(0));
+        assertSame(entity, tipoEntity.getEvento());
+
+        verify(evento).incluiNovoTipoDeIngressoAoEvento(tipo);
+        verify(tipoRepository).save(tipoEntity);
+        verify(repository, never()).save(any(EventoEntity.class));
+    }
+
+    @Test
+    void deveRetornarVazioAoCadastrarTipoEmEventoInexistente() {
+        UUID uuid = UUID.randomUUID();
+
+        TipoIngresso tipo = new TipoIngresso(
+                Setor.PISTA, Definicao.INTEIRA, 150.0, 100);
+
+        when(repository.buscarPorUuidParaAtualizacao(uuid))
+                .thenReturn(Optional.empty());
+
+        Optional<Evento> resultado =
+                repositorio.cadastrarTipoIngresso(uuid, tipo);
+
+        assertTrue(resultado.isEmpty());
+
+        verify(repository).buscarPorUuidParaAtualizacao(uuid);
+        verifyNoInteractions(mapper, tipoRepository);
+    }
+
+    @Test
+    void deveImpedirPersistenciaDeTipoIngressoDuplicado() {
+        UUID uuid = UUID.randomUUID();
+
+        EventoEntity entity = new EventoEntity();
+        Evento evento = mock(Evento.class);
+
+        TipoIngresso tipo = new TipoIngresso(
+                Setor.PISTA, Definicao.INTEIRA, 150.0, 100);
+
+        when(repository.buscarPorUuidParaAtualizacao(uuid))
+                .thenReturn(Optional.of(entity));
+
+        when(mapper.toDomain(entity)).thenReturn(evento);
+
+        doThrow(new IllegalArgumentException(
+                "Tipo de ingresso duplicado."))
+                .when(evento).incluiNovoTipoDeIngressoAoEvento(tipo);
+
+        assertThrows(IllegalArgumentException.class,
+                () -> repositorio.cadastrarTipoIngresso(uuid, tipo));
+
+        assertTrue(entity.getTipoIngressos().isEmpty());
+
+        verify(mapper, never()).toTipoIngressoEntity(tipo);
+        verifyNoInteractions(tipoRepository);
     }
 
 }

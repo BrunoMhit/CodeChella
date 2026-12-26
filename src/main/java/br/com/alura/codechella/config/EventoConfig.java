@@ -9,14 +9,15 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import br.com.alura.codechella.application.usecases.CriarEvento;
 import br.com.alura.codechella.application.usecases.BuscarEvento;
+import br.com.alura.codechella.infra.ingresso.TipoRepository;
 import br.com.alura.codechella.application.usecases.ReduzirEstoque;
 import br.com.alura.codechella.application.usecases.ReporEstoque;
 
 @Configuration
 public class EventoConfig {
     @Bean
-    RepositorioDeEvento criarRepositorioEventoJpa(EventoRepository repositorio, EventoEntityMapper mapper){
-        return new RepositorioDeEventoJpa(repositorio, mapper);
+    RepositorioDeEvento criarRepositorioEventoJpa(EventoRepository repositorio, EventoEntityMapper mapper, TipoRepository tipoRepository) {
+        return new RepositorioDeEventoJpa(repositorio, mapper, tipoRepository);
     }
 
     @Bean

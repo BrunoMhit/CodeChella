@@ -31,18 +31,15 @@ public class EventoEntityMapper {
         );
 
         List<TipoIngressoEntity> tipos = new ArrayList<>();
-        for (TipoIngresso tipo: evento.getTipoIngressos()){
-            tipos.add(new TipoIngressoEntity(
-                    tipo.getSetor(),
-                    tipo.getDefinicao(),
-                    tipo.getValor(),
-                    tipo.getTotalDisponivel()
-            ));
+
+        for (TipoIngresso tipo : evento.getTipoIngressos()) {
+            tipos.add(toTipoIngressoEntity(tipo));
         }
 
         entity.setTipoIngressos(tipos);
         return entity;
     }
+
     public Evento toDomain(EventoEntity entity) {
         Endereco endereco = new Endereco(
                 entity.getEndereco().getCep(),
@@ -104,5 +101,14 @@ public class EventoEntityMapper {
             entity.getTipoIngressos().get(i)
                     .setTotalDisponivel(tipos.get(i).getTotalDisponivel());
         }
+    }
+
+    public TipoIngressoEntity toTipoIngressoEntity(TipoIngresso tipo) {
+        return new TipoIngressoEntity(
+                tipo.getSetor(),
+                tipo.getDefinicao(),
+                tipo.getValor(),
+                tipo.getTotalDisponivel()
+        );
     }
 }
