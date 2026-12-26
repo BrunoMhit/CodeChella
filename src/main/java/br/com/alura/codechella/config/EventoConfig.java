@@ -9,6 +9,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import br.com.alura.codechella.application.usecases.CriarEvento;
 import br.com.alura.codechella.application.usecases.BuscarEvento;
+import br.com.alura.codechella.application.usecases.CadastrarTipoIngresso;
 import br.com.alura.codechella.infra.ingresso.TipoRepository;
 import br.com.alura.codechella.application.usecases.ReduzirEstoque;
 import br.com.alura.codechella.application.usecases.ReporEstoque;
@@ -48,5 +49,10 @@ public class EventoConfig {
     @Bean
     ReporEstoque reporEstoque(RepositorioDeEvento repositorio) {
         return new ReporEstoque(repositorio);
+    }
+
+    @Bean
+    CadastrarTipoIngresso cadastrarTipoIngresso(RepositorioDeEvento repositorio) {
+        return new CadastrarTipoIngresso(repositorio);
     }
 }
