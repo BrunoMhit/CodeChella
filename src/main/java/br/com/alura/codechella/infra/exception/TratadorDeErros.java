@@ -4,6 +4,8 @@ import br.com.alura.codechella.application.exception.ValidacaoException;
 import jakarta.persistence.EntityNotFoundException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import br.com.alura.codechella.domain.ingresso.TipoIngressoDuplicadoException;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
@@ -42,5 +44,29 @@ public class TratadorDeErros {
     public ResponseEntity<String> tratarErroTipoInvalido(
             MethodArgumentTypeMismatchException ex){
         return ResponseEntity.badRequest().body("Valor inválido para o seguinte parâmetro: " + ex.getMessage());
+    }
+
+    @ExceptionHandler(TipoIngressoDuplicadoException.class)
+    public ResponseEntity<String> tratarErro409(
+            TipoIngressoDuplicadoException ex) {
+
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(ex.getMessage());
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<String> tratarErroArgumentoInvalido(
+            IllegalArgumentException ex) {
+
+        return ResponseEntity.badRequest()
+                .body("Dados inválidos para a operação.");
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<String> tratarErroJsonInvalido(
+            HttpMessageNotReadableException ex) {
+
+        return ResponseEntity.badRequest()
+                .body("O corpo da requisição contém dados inválidos.");
     }
 }

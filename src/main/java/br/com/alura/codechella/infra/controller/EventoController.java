@@ -9,6 +9,9 @@ import br.com.alura.codechella.domain.evento.Endereco;
 import br.com.alura.codechella.domain.evento.Evento;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import br.com.alura.codechella.application.usecases.CadastrarTipoIngresso;
+import br.com.alura.codechella.application.ingresso.DadosCadastroTipoIngresso;
+import br.com.alura.codechella.domain.ingresso.TipoIngresso;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import br.com.alura.codechella.application.usecases.BuscarEvento;
@@ -22,13 +25,13 @@ public class EventoController {
     private final CriarEvento criarEvento;
     private final ListarEventos listarEventos;
     private final BuscarEvento buscarEvento;
+    private final CadastrarTipoIngresso cadastrarTipoIngresso;
 
-    public EventoController(CriarEvento criarEvento,
-                            ListarEventos listarEventos,
-                            BuscarEvento buscarEvento) {
+    public EventoController(CriarEvento criarEvento, ListarEventos listarEventos, BuscarEvento buscarEvento, CadastrarTipoIngresso cadastrarTipoIngresso) {
         this.criarEvento = criarEvento;
         this.listarEventos = listarEventos;
         this.buscarEvento = buscarEvento;
+        this.cadastrarTipoIngresso = cadastrarTipoIngresso;
     }
 
     @PostMapping
@@ -75,6 +78,30 @@ public class EventoController {
     public ResponseEntity<EventoDto> buscarEventoPorUuid(
             @PathVariable UUID uuid){
         return buscarEvento.buscarPorUuid(uuid).map(this::converterParaDto).map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
+    @PostMapping("/{uuid}/tipos-ingresso")
+    public ResponseEntity<TipoIngressoDto> cadastrarTipoIngresso(
+            @PathVariable UUID uuid,
+            @RequestBody @Valid DadosCadastroTipoIngresso dados) {
+
+        TipoIngresso tipo = new TipoIngresso(
+                dados.setor(),
+                dados.definicao(),
+                dados.valor(),
+                dados.totalDisponivel()
+        );
+
+        return cadastrarTipoIngresso.cadastrarTipoIngresso(uuid, tipo)
+                .map(evento -> ResponseEntity.status(HttpStatus.CREATED)
+                        .body(new TipoIngressoDto(
+                                evento.getUuid(),
+                                tipo.getSetor(),
+                                tipo.getDefinicao(),
+                                tipo.getValor(),
+                                tipo.getTotalDisponivel()
+                        )))
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 

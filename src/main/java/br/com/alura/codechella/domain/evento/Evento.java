@@ -1,7 +1,7 @@
 package br.com.alura.codechella.domain.evento;
 
 import br.com.alura.codechella.domain.ingresso.TipoIngresso;
-
+import br.com.alura.codechella.domain.ingresso.TipoIngressoDuplicadoException;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -37,8 +37,7 @@ public class Evento {
 
     }
 
-    public void incluiNovoTipoDeIngressoAoEvento(
-            TipoIngresso tipoIngresso) {
+    public void incluiNovoTipoDeIngressoAoEvento(TipoIngresso tipoIngresso) {
 
         if (tipoIngresso == null) {
             throw new IllegalArgumentException(
@@ -50,7 +49,7 @@ public class Evento {
                 tipoIngresso.getDefinicao()).isPresent();
 
         if (jaExiste) {
-            throw new IllegalArgumentException(
+            throw new TipoIngressoDuplicadoException(
                     "Já tem um tipo de ingresso com esse setor e definição");
         }
 

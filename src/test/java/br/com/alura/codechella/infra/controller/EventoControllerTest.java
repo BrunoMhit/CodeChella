@@ -10,6 +10,11 @@ import static org.mockito.Mockito.*;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import java.time.LocalDateTime;
+import br.com.alura.codechella.application.usecases.CadastrarTipoIngresso;
+import br.com.alura.codechella.domain.ingresso.TipoIngresso;
+import br.com.alura.codechella.domain.ingresso.TipoIngressoDuplicadoException;
+import br.com.alura.codechella.domain.ingresso.Setor;
+import br.com.alura.codechella.domain.ingresso.Definicao;
 import java.util.List;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -30,6 +35,8 @@ class EventoControllerTest {
     private ListarEventos listarEventos;
     @MockBean
     private BuscarEvento buscarEvento;
+    @MockBean
+    private CadastrarTipoIngresso cadastrarTipoIngresso;
 
     private Evento criarEventoDeTeste() {
         return new Evento(
@@ -140,5 +147,189 @@ class EventoControllerTest {
                 .andExpect(status().isBadRequest());
 
         verifyNoInteractions(buscarEvento);
+    }
+
+    private String jsonTipoIngressoValido() {
+        return """
+            {
+                "setor": "PISTA",
+                "definicao": "INTEIRA",
+                "valor": 150.00,
+                "totalDisponivel": 100
+            }
+            """;
+    }
+
+    @Test
+    void deveCadastrarTipoIngresso() throws Exception {
+
+        Evento evento = criarEventoDeTeste();
+        UUID uuid = evento.getUuid();
+
+        when(cadastrarTipoIngresso.cadastrarTipoIngresso(
+                eq(uuid), any(TipoIngresso.class)))
+                .thenAnswer(invocacao -> {
+                    TipoIngresso tipo = invocacao.getArgument(1);
+                    evento.incluiNovoTipoDeIngressoAoEvento(tipo);
+                    return Optional.of(evento);
+                });
+
+        mockMvc.perform(post(
+                        "/eventos/{uuid}/tipos-ingresso", uuid)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(jsonTipoIngressoValido()))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.eventoUuid")
+                        .value(uuid.toString()))
+                .andExpect(jsonPath("$.setor").value("PISTA"))
+                .andExpect(jsonPath("$.definicao").value("INTEIRA"))
+                .andExpect(jsonPath("$.valor").value(150.0))
+                .andExpect(jsonPath("$.totalDisponivel").value(100));
+
+        verify(cadastrarTipoIngresso).cadastrarTipoIngresso(
+                eq(uuid),
+                argThat(tipo ->
+                        tipo.getSetor() == Setor.PISTA
+                                && tipo.getDefinicao() == Definicao.INTEIRA
+                                && tipo.getValor().equals(150.0)
+                                && tipo.getTotalDisponivel() == 100));
+    }
+
+    @Test
+    void deveRetornar404AoCadastrarTipoEmEventoInexistente()
+            throws Exception {
+
+        UUID uuid = UUID.randomUUID();
+
+        when(cadastrarTipoIngresso.cadastrarTipoIngresso(
+                eq(uuid), any(TipoIngresso.class)))
+                .thenReturn(Optional.empty());
+
+        mockMvc.perform(post(
+                        "/eventos/{uuid}/tipos-ingresso", uuid)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(jsonTipoIngressoValido()))
+                .andExpect(status().isNotFound());
+
+        verify(cadastrarTipoIngresso).cadastrarTipoIngresso(
+                eq(uuid), any(TipoIngresso.class));
+    }
+
+    @Test
+    void deveRetornar400QuandoDadosDoTipoIngressoForemAusentes()
+            throws Exception {
+
+        UUID uuid = UUID.randomUUID();
+
+        mockMvc.perform(post(
+                        "/eventos/{uuid}/tipos-ingresso", uuid)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.length()").value(4));
+
+        verifyNoInteractions(cadastrarTipoIngresso);
+    }
+
+    @Test
+    void deveRetornar409QuandoTipoIngressoForDuplicado()
+            throws Exception {
+
+        UUID uuid = UUID.randomUUID();
+
+        when(cadastrarTipoIngresso.cadastrarTipoIngresso(
+                eq(uuid), any(TipoIngresso.class)))
+                .thenThrow(new TipoIngressoDuplicadoException(
+                        "Tipo de ingresso duplicado."));
+
+        mockMvc.perform(post(
+                        "/eventos/{uuid}/tipos-ingresso", uuid)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(jsonTipoIngressoValido()))
+                .andExpect(status().isConflict())
+                .andExpect(content().string(
+                        "Tipo de ingresso duplicado."));
+
+        verify(cadastrarTipoIngresso).cadastrarTipoIngresso(
+                eq(uuid), any(TipoIngresso.class));
+    }
+
+    @Test
+    void deveRetornar400QuandoValorEEstoqueForemNegativos()
+            throws Exception {
+
+        UUID uuid = UUID.randomUUID();
+
+        String json = """
+            {
+                "setor": "PISTA",
+                "definicao": "INTEIRA",
+                "valor": -150.00,
+                "totalDisponivel": -10
+            }
+            """;
+
+        mockMvc.perform(post(
+                        "/eventos/{uuid}/tipos-ingresso", uuid)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.length()").value(2));
+
+        verifyNoInteractions(cadastrarTipoIngresso);
+    }
+
+    @Test
+    void deveRetornar400QuandoSetorForInvalido()
+            throws Exception {
+
+        UUID uuid = UUID.randomUUID();
+
+        String json = jsonTipoIngressoValido()
+                .replace("PISTA", "SETOR_INVALIDO");
+
+        mockMvc.perform(post(
+                        "/eventos/{uuid}/tipos-ingresso", uuid)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(cadastrarTipoIngresso);
+    }
+
+    @Test
+    void devePermitirTipoIngressoGratuitoComEstoqueZerado()
+            throws Exception {
+
+        Evento evento = criarEventoDeTeste();
+        UUID uuid = evento.getUuid();
+
+        when(cadastrarTipoIngresso.cadastrarTipoIngresso(
+                eq(uuid), any(TipoIngresso.class)))
+                .thenAnswer(invocacao -> {
+                    TipoIngresso tipo = invocacao.getArgument(1);
+                    evento.incluiNovoTipoDeIngressoAoEvento(tipo);
+                    return Optional.of(evento);
+                });
+
+        String json = """
+            {
+                "setor": "PISTA",
+                "definicao": "INTEIRA",
+                "valor": 0.0,
+                "totalDisponivel": 0
+            }
+            """;
+
+        mockMvc.perform(post(
+                        "/eventos/{uuid}/tipos-ingresso", uuid)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.valor").value(0.0))
+                .andExpect(jsonPath("$.totalDisponivel").value(0));
+
+        verify(cadastrarTipoIngresso).cadastrarTipoIngresso(
+                eq(uuid), any(TipoIngresso.class));
     }
 }
