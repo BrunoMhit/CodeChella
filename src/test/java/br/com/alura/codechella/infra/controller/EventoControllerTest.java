@@ -21,6 +21,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
+import br.com.alura.codechella.application.usecases.ReduzirEstoque;
 import java.util.Optional;
 import java.util.UUID;
 import br.com.alura.codechella.application.usecases.BuscarEvento;
@@ -37,6 +38,8 @@ class EventoControllerTest {
     private BuscarEvento buscarEvento;
     @MockBean
     private CadastrarTipoIngresso cadastrarTipoIngresso;
+    @MockBean
+    private ReduzirEstoque reduzirEstoque;
 
     private Evento criarEventoDeTeste() {
         return new Evento(
@@ -332,4 +335,176 @@ class EventoControllerTest {
         verify(cadastrarTipoIngresso).cadastrarTipoIngresso(
                 eq(uuid), any(TipoIngresso.class));
     }
+
+    private Evento criarEventoComTipoIngressoDeTeste() {
+
+        Evento evento = criarEventoDeTeste();
+
+        evento.incluiNovoTipoDeIngressoAoEvento(
+                new TipoIngresso(
+                        Setor.PISTA,
+                        Definicao.INTEIRA,
+                        150.0,
+                        100
+                )
+        );
+
+        return evento;
+    }
+
+    private String jsonMovimentacaoEstoque(int quantidade) {
+        return """
+            {
+                "setor": "PISTA",
+                "definicao": "INTEIRA",
+                "quantidade": %d
+            }
+            """.formatted(quantidade);
+    }
+
+    @Test
+    void deveReduzirEstoqueDeTipoIngresso() throws Exception {
+
+        Evento evento = criarEventoComTipoIngressoDeTeste();
+        UUID uuid = evento.getUuid();
+
+        evento.reduzirEstoqueDeIngresso(
+                Setor.PISTA, Definicao.INTEIRA, 10);
+
+        when(reduzirEstoque.reduzirEstoque(
+                uuid, Setor.PISTA, Definicao.INTEIRA, 10))
+                .thenReturn(Optional.of(evento));
+
+        mockMvc.perform(patch(
+                        "/eventos/{uuid}/tipos-ingresso/estoque/reduzir", uuid)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(jsonMovimentacaoEstoque(10)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.eventoUuid")
+                        .value(uuid.toString()))
+                .andExpect(jsonPath("$.setor").value("PISTA"))
+                .andExpect(jsonPath("$.definicao").value("INTEIRA"))
+                .andExpect(jsonPath("$.valor").value(150.0))
+                .andExpect(jsonPath("$.totalDisponivel").value(90));
+
+        verify(reduzirEstoque).reduzirEstoque(
+                uuid, Setor.PISTA, Definicao.INTEIRA, 10);
+    }
+
+    @Test
+    void deveRetornar404AoReduzirEstoqueDeEventoInexistente()
+            throws Exception {
+
+        UUID uuid = UUID.randomUUID();
+
+        when(reduzirEstoque.reduzirEstoque(
+                uuid, Setor.PISTA, Definicao.INTEIRA, 10))
+                .thenReturn(Optional.empty());
+
+        mockMvc.perform(patch(
+                        "/eventos/{uuid}/tipos-ingresso/estoque/reduzir", uuid)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(jsonMovimentacaoEstoque(10)))
+                .andExpect(status().isNotFound());
+
+        verify(reduzirEstoque).reduzirEstoque(
+                uuid, Setor.PISTA, Definicao.INTEIRA, 10);
+    }
+
+    @Test
+    void deveRetornar400AoReduzirEstoqueComQuantidadeZero()
+            throws Exception {
+
+        UUID uuid = UUID.randomUUID();
+
+        mockMvc.perform(patch(
+                        "/eventos/{uuid}/tipos-ingresso/estoque/reduzir", uuid)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(jsonMovimentacaoEstoque(0)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].campo").value("quantidade"));
+
+        verifyNoInteractions(reduzirEstoque);
+    }
+
+    @Test
+    void deveRetornar400AoReduzirEstoqueComQuantidadeNegativa()
+            throws Exception {
+
+        UUID uuid = UUID.randomUUID();
+
+        mockMvc.perform(patch(
+                        "/eventos/{uuid}/tipos-ingresso/estoque/reduzir", uuid)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(jsonMovimentacaoEstoque(-10)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].campo").value("quantidade"));
+
+        verifyNoInteractions(reduzirEstoque);
+    }
+
+    @Test
+    void deveRetornar400QuandoDadosDaReducaoForemAusentes()
+            throws Exception {
+
+        UUID uuid = UUID.randomUUID();
+
+        mockMvc.perform(patch(
+                        "/eventos/{uuid}/tipos-ingresso/estoque/reduzir", uuid)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.length()").value(3));
+
+        verifyNoInteractions(reduzirEstoque);
+    }
+
+    @Test
+    void deveRetornar400QuandoEstoqueForInsuficiente()
+            throws Exception {
+
+        UUID uuid = UUID.randomUUID();
+
+        when(reduzirEstoque.reduzirEstoque(
+                uuid, Setor.PISTA, Definicao.INTEIRA, 150))
+                .thenThrow(new IllegalArgumentException(
+                        "Estoque insuficiente de ingressos."));
+
+        mockMvc.perform(patch(
+                        "/eventos/{uuid}/tipos-ingresso/estoque/reduzir", uuid)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(jsonMovimentacaoEstoque(150)))
+                .andExpect(status().isBadRequest());
+
+        verify(reduzirEstoque).reduzirEstoque(
+                uuid, Setor.PISTA, Definicao.INTEIRA, 150);
+    }
+
+    @Test
+    void devePermitirEsgotamentoCompletoDoEstoque()
+            throws Exception {
+
+        Evento evento = criarEventoComTipoIngressoDeTeste();
+        UUID uuid = evento.getUuid();
+
+        evento.reduzirEstoqueDeIngresso(
+                Setor.PISTA, Definicao.INTEIRA, 100);
+
+        when(reduzirEstoque.reduzirEstoque(
+                uuid, Setor.PISTA, Definicao.INTEIRA, 100))
+                .thenReturn(Optional.of(evento));
+
+        mockMvc.perform(patch(
+                        "/eventos/{uuid}/tipos-ingresso/estoque/reduzir", uuid)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(jsonMovimentacaoEstoque(100)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalDisponivel").value(0));
+
+        verify(reduzirEstoque).reduzirEstoque(
+                uuid, Setor.PISTA, Definicao.INTEIRA, 100);
+    }
+
 }

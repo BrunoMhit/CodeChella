@@ -8,6 +8,8 @@ import br.com.alura.codechella.application.usecases.ListarEventos;
 import br.com.alura.codechella.domain.evento.Endereco;
 import br.com.alura.codechella.domain.evento.Evento;
 import jakarta.validation.Valid;
+import br.com.alura.codechella.application.usecases.ReduzirEstoque;
+import br.com.alura.codechella.application.ingresso.DadosMovimentacaoEstoque;
 import org.springframework.http.HttpStatus;
 import br.com.alura.codechella.application.usecases.CadastrarTipoIngresso;
 import br.com.alura.codechella.application.ingresso.DadosCadastroTipoIngresso;
@@ -26,12 +28,14 @@ public class EventoController {
     private final ListarEventos listarEventos;
     private final BuscarEvento buscarEvento;
     private final CadastrarTipoIngresso cadastrarTipoIngresso;
+    private final ReduzirEstoque reduzirEstoque;
 
-    public EventoController(CriarEvento criarEvento, ListarEventos listarEventos, BuscarEvento buscarEvento, CadastrarTipoIngresso cadastrarTipoIngresso) {
+    public EventoController(CriarEvento criarEvento, ListarEventos listarEventos, BuscarEvento buscarEvento, CadastrarTipoIngresso cadastrarTipoIngresso, ReduzirEstoque reduzirEstoque) {
         this.criarEvento = criarEvento;
         this.listarEventos = listarEventos;
         this.buscarEvento = buscarEvento;
         this.cadastrarTipoIngresso = cadastrarTipoIngresso;
+        this.reduzirEstoque = reduzirEstoque;
     }
 
     @PostMapping
@@ -95,13 +99,40 @@ public class EventoController {
 
         return cadastrarTipoIngresso.cadastrarTipoIngresso(uuid, tipo)
                 .map(evento -> ResponseEntity.status(HttpStatus.CREATED)
-                        .body(new TipoIngressoDto(
-                                evento.getUuid(),
-                                tipo.getSetor(),
-                                tipo.getDefinicao(),
-                                tipo.getValor(),
-                                tipo.getTotalDisponivel()
-                        )))
+                        .body(converterTipoIngressoParaDto(evento, tipo)))
+                .orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
+    private TipoIngressoDto converterTipoIngressoParaDto(Evento evento, TipoIngresso tipo) {
+
+        return new TipoIngressoDto(
+                evento.getUuid(),
+                tipo.getSetor(),
+                tipo.getDefinicao(),
+                tipo.getValor(),
+                tipo.getTotalDisponivel()
+        );
+    }
+
+    @PatchMapping("/{uuid}/tipos-ingresso/estoque/reduzir")
+    public ResponseEntity<TipoIngressoDto> reduzirEstoque(
+            @PathVariable UUID uuid,
+            @RequestBody @Valid DadosMovimentacaoEstoque dados) {
+
+        return reduzirEstoque.reduzirEstoque(
+                        uuid,
+                        dados.setor(),
+                        dados.definicao(),
+                        dados.quantidade())
+                .map(evento -> {
+                    TipoIngresso tipo = evento.buscarTipoIngresso(
+                                    dados.setor(), dados.definicao())
+                            .orElseThrow(() -> new IllegalStateException(
+                                    "Tipo de ingresso não encontrado após a atualização."));
+
+                    return ResponseEntity.ok(
+                            converterTipoIngressoParaDto(evento, tipo));
+                })
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
