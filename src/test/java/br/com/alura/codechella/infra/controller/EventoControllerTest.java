@@ -2,6 +2,7 @@ package br.com.alura.codechella.infra.controller;
 
 import br.com.alura.codechella.application.usecases.CriarEvento;
 import br.com.alura.codechella.application.usecases.ListarEventos;
+import br.com.alura.codechella.application.usecases.ReporEstoque;
 import br.com.alura.codechella.domain.evento.Categoria;
 import br.com.alura.codechella.domain.evento.Endereco;
 import br.com.alura.codechella.domain.evento.Evento;
@@ -40,6 +41,8 @@ class EventoControllerTest {
     private CadastrarTipoIngresso cadastrarTipoIngresso;
     @MockBean
     private ReduzirEstoque reduzirEstoque;
+    @MockBean
+    private ReporEstoque reporEstoque;
 
     private Evento criarEventoDeTeste() {
         return new Evento(
@@ -505,6 +508,175 @@ class EventoControllerTest {
 
         verify(reduzirEstoque).reduzirEstoque(
                 uuid, Setor.PISTA, Definicao.INTEIRA, 100);
+    }
+
+    @Test
+    void deveReporEstoqueDeTipoIngresso() throws Exception {
+
+        Evento evento = criarEventoComTipoIngressoDeTeste();
+        UUID uuid = evento.getUuid();
+
+        evento.reporEstoqueDeIngresso(
+                Setor.PISTA, Definicao.INTEIRA, 50);
+
+        when(reporEstoque.reporEstoque(
+                uuid, Setor.PISTA, Definicao.INTEIRA, 50))
+                .thenReturn(Optional.of(evento));
+
+        mockMvc.perform(patch(
+                        "/eventos/{uuid}/tipos-ingresso/estoque/repor", uuid)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(jsonMovimentacaoEstoque(50)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.eventoUuid")
+                        .value(uuid.toString()))
+                .andExpect(jsonPath("$.setor").value("PISTA"))
+                .andExpect(jsonPath("$.definicao").value("INTEIRA"))
+                .andExpect(jsonPath("$.valor").value(150.0))
+                .andExpect(jsonPath("$.totalDisponivel").value(150));
+
+        verify(reporEstoque).reporEstoque(
+                uuid, Setor.PISTA, Definicao.INTEIRA, 50);
+    }
+
+    @Test
+    void deveRetornar404AoReporEstoqueDeEventoInexistente()
+            throws Exception {
+
+        UUID uuid = UUID.randomUUID();
+
+        when(reporEstoque.reporEstoque(
+                uuid, Setor.PISTA, Definicao.INTEIRA, 50))
+                .thenReturn(Optional.empty());
+
+        mockMvc.perform(patch(
+                        "/eventos/{uuid}/tipos-ingresso/estoque/repor", uuid)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(jsonMovimentacaoEstoque(50)))
+                .andExpect(status().isNotFound());
+
+        verify(reporEstoque).reporEstoque(
+                uuid, Setor.PISTA, Definicao.INTEIRA, 50);
+    }
+
+    @Test
+    void deveRetornar400AoReporEstoqueComQuantidadeZero()
+            throws Exception {
+
+        UUID uuid = UUID.randomUUID();
+
+        mockMvc.perform(patch(
+                        "/eventos/{uuid}/tipos-ingresso/estoque/repor", uuid)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(jsonMovimentacaoEstoque(0)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].campo").value("quantidade"));
+
+        verifyNoInteractions(reporEstoque);
+    }
+
+    @Test
+    void deveRetornar400AoReporEstoqueComQuantidadeNegativa()
+            throws Exception {
+
+        UUID uuid = UUID.randomUUID();
+
+        mockMvc.perform(patch(
+                        "/eventos/{uuid}/tipos-ingresso/estoque/repor", uuid)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(jsonMovimentacaoEstoque(-50)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].campo").value("quantidade"));
+
+        verifyNoInteractions(reporEstoque);
+    }
+
+    @Test
+    void deveRetornar400QuandoDadosDaReposicaoForemAusentes()
+            throws Exception {
+
+        UUID uuid = UUID.randomUUID();
+
+        mockMvc.perform(patch(
+                        "/eventos/{uuid}/tipos-ingresso/estoque/repor", uuid)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.length()").value(3));
+
+        verifyNoInteractions(reporEstoque);
+    }
+
+    @Test
+    void deveRetornar400QuandoReposicaoExcederLimiteDeEstoque()
+            throws Exception {
+
+        UUID uuid = UUID.randomUUID();
+
+        when(reporEstoque.reporEstoque(
+                uuid, Setor.PISTA, Definicao.INTEIRA, Integer.MAX_VALUE))
+                .thenThrow(new IllegalArgumentException(
+                        "A quantidade excede o limite de estoque."));
+
+        mockMvc.perform(patch(
+                        "/eventos/{uuid}/tipos-ingresso/estoque/repor", uuid)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(jsonMovimentacaoEstoque(Integer.MAX_VALUE)))
+                .andExpect(status().isBadRequest());
+
+        verify(reporEstoque).reporEstoque(
+                uuid, Setor.PISTA, Definicao.INTEIRA, Integer.MAX_VALUE);
+    }
+
+    @Test
+    void devePermitirReposicaoDeEstoqueEsgotado()
+            throws Exception {
+
+        Evento evento = criarEventoComTipoIngressoDeTeste();
+        UUID uuid = evento.getUuid();
+
+        evento.reduzirEstoqueDeIngresso(
+                Setor.PISTA, Definicao.INTEIRA, 100);
+
+        evento.reporEstoqueDeIngresso(
+                Setor.PISTA, Definicao.INTEIRA, 50);
+
+        when(reporEstoque.reporEstoque(
+                uuid, Setor.PISTA, Definicao.INTEIRA, 50))
+                .thenReturn(Optional.of(evento));
+
+        mockMvc.perform(patch(
+                        "/eventos/{uuid}/tipos-ingresso/estoque/repor", uuid)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(jsonMovimentacaoEstoque(50)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalDisponivel").value(50));
+
+        verify(reporEstoque).reporEstoque(
+                uuid, Setor.PISTA, Definicao.INTEIRA, 50);
+    }
+
+    @Test
+    void deveRetornar400AoReporEstoqueDeTipoIngressoInexistente()
+            throws Exception {
+
+        UUID uuid = UUID.randomUUID();
+
+        when(reporEstoque.reporEstoque(
+                uuid, Setor.PISTA, Definicao.INTEIRA, 50))
+                .thenThrow(new IllegalArgumentException(
+                        "Tipo de ingresso não encontrado no evento."));
+
+        mockMvc.perform(patch(
+                        "/eventos/{uuid}/tipos-ingresso/estoque/repor", uuid)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(jsonMovimentacaoEstoque(50)))
+                .andExpect(status().isBadRequest());
+
+        verify(reporEstoque).reporEstoque(
+                uuid, Setor.PISTA, Definicao.INTEIRA, 50);
     }
 
 }

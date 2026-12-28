@@ -18,6 +18,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import br.com.alura.codechella.application.usecases.BuscarEvento;
 import java.util.UUID;
+import br.com.alura.codechella.application.usecases.ReporEstoque;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -29,13 +30,15 @@ public class EventoController {
     private final BuscarEvento buscarEvento;
     private final CadastrarTipoIngresso cadastrarTipoIngresso;
     private final ReduzirEstoque reduzirEstoque;
+    private final ReporEstoque reporEstoque;
 
-    public EventoController(CriarEvento criarEvento, ListarEventos listarEventos, BuscarEvento buscarEvento, CadastrarTipoIngresso cadastrarTipoIngresso, ReduzirEstoque reduzirEstoque) {
+    public EventoController(CriarEvento criarEvento, ListarEventos listarEventos, BuscarEvento buscarEvento, CadastrarTipoIngresso cadastrarTipoIngresso, ReduzirEstoque reduzirEstoque, ReporEstoque reporEstoque) {
         this.criarEvento = criarEvento;
         this.listarEventos = listarEventos;
         this.buscarEvento = buscarEvento;
         this.cadastrarTipoIngresso = cadastrarTipoIngresso;
         this.reduzirEstoque = reduzirEstoque;
+        this.reporEstoque = reporEstoque;
     }
 
     @PostMapping
@@ -120,6 +123,28 @@ public class EventoController {
             @RequestBody @Valid DadosMovimentacaoEstoque dados) {
 
         return reduzirEstoque.reduzirEstoque(
+                        uuid,
+                        dados.setor(),
+                        dados.definicao(),
+                        dados.quantidade())
+                .map(evento -> {
+                    TipoIngresso tipo = evento.buscarTipoIngresso(
+                                    dados.setor(), dados.definicao())
+                            .orElseThrow(() -> new IllegalStateException(
+                                    "Tipo de ingresso não encontrado após a atualização."));
+
+                    return ResponseEntity.ok(
+                            converterTipoIngressoParaDto(evento, tipo));
+                })
+                .orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
+    @PatchMapping("/{uuid}/tipos-ingresso/estoque/repor")
+    public ResponseEntity<TipoIngressoDto> reporEstoque(
+            @PathVariable UUID uuid,
+            @RequestBody @Valid DadosMovimentacaoEstoque dados) {
+
+        return reporEstoque.reporEstoque(
                         uuid,
                         dados.setor(),
                         dados.definicao(),
