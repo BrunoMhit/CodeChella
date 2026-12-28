@@ -161,4 +161,16 @@ public class EventoController {
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
+    @GetMapping("/{uuid}/tipos-ingresso")
+    public ResponseEntity<List<TipoIngressoDto>> listarTiposIngresso(
+            @PathVariable UUID uuid) {
+
+        return buscarEvento.buscarPorUuid(uuid)
+                .map(evento -> evento.getTipoIngressos().stream()
+                        .map(tipo -> converterTipoIngressoParaDto(evento, tipo))
+                        .toList())
+                .map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
 }

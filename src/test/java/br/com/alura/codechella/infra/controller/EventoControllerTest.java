@@ -679,4 +679,84 @@ class EventoControllerTest {
                 uuid, Setor.PISTA, Definicao.INTEIRA, 50);
     }
 
+    @Test
+    void deveListarTiposIngressoDeEvento() throws Exception {
+
+        Evento evento = criarEventoComTipoIngressoDeTeste();
+        UUID uuid = evento.getUuid();
+
+        evento.incluiNovoTipoDeIngressoAoEvento(
+                new TipoIngresso(
+                        Setor.CAMAROTE,
+                        Definicao.INTEIRA,
+                        300.0,
+                        50
+                )
+        );
+
+        when(buscarEvento.buscarPorUuid(uuid))
+                .thenReturn(Optional.of(evento));
+
+        mockMvc.perform(get(
+                        "/eventos/{uuid}/tipos-ingresso", uuid))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].eventoUuid")
+                        .value(uuid.toString()))
+                .andExpect(jsonPath("$[0].setor").value("PISTA"))
+                .andExpect(jsonPath("$[0].definicao").value("INTEIRA"))
+                .andExpect(jsonPath("$[0].valor").value(150.0))
+                .andExpect(jsonPath("$[0].totalDisponivel").value(100))
+                .andExpect(jsonPath("$[1].setor").value("CAMAROTE"))
+                .andExpect(jsonPath("$[1].valor").value(300.0))
+                .andExpect(jsonPath("$[1].totalDisponivel").value(50));
+
+        verify(buscarEvento).buscarPorUuid(uuid);
+    }
+
+    @Test
+    void deveRetornarListaVaziaQuandoEventoNaoPossuirTiposIngresso()
+            throws Exception {
+
+        Evento evento = criarEventoDeTeste();
+        UUID uuid = evento.getUuid();
+
+        when(buscarEvento.buscarPorUuid(uuid))
+                .thenReturn(Optional.of(evento));
+
+        mockMvc.perform(get(
+                        "/eventos/{uuid}/tipos-ingresso", uuid))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+
+        verify(buscarEvento).buscarPorUuid(uuid);
+    }
+
+    @Test
+    void deveRetornar404AoListarTiposIngressoDeEventoInexistente()
+            throws Exception {
+
+        UUID uuid = UUID.randomUUID();
+
+        when(buscarEvento.buscarPorUuid(uuid))
+                .thenReturn(Optional.empty());
+
+        mockMvc.perform(get(
+                        "/eventos/{uuid}/tipos-ingresso", uuid))
+                .andExpect(status().isNotFound());
+
+        verify(buscarEvento).buscarPorUuid(uuid);
+    }
+
+    @Test
+    void deveRetornar400AoListarTiposIngressoComUuidInvalido()
+            throws Exception {
+
+        mockMvc.perform(get(
+                        "/eventos/{uuid}/tipos-ingresso", "uuid-invalido"))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(buscarEvento);
+    }
+
 }
