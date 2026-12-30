@@ -16,11 +16,11 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.jdbc.core.JdbcTemplate;
-
 import java.time.LocalDateTime;
 import java.util.UUID;
-
 import static org.junit.jupiter.api.Assertions.*;
+import br.com.alura.codechella.domain.ingresso.EstoqueInsuficienteException;
+import br.com.alura.codechella.domain.ingresso.TipoIngressoNaoEncontradoException;
 
 @SpringBootTest
 @ActiveProfiles("test")
@@ -133,10 +133,9 @@ class RepositorioDeEventoJpaIntegrationTest {
     }
 
     @Test
-    void devePreservarEstoqueQuandoReducaoForInvalida() {
-        UUID uuid = criarEventoComTipoIngresso();
+    void devePreservarEstoqueQuandoReducaoForInvalida() {UUID uuid = criarEventoComTipoIngresso();
 
-        assertThrows(IllegalArgumentException.class, () ->
+        assertThrows(EstoqueInsuficienteException.class, () ->
                 repositorio.reduzirEstoque(
                         uuid, Setor.PISTA, Definicao.INTEIRA, 150));
 
@@ -162,6 +161,27 @@ class RepositorioDeEventoJpaIntegrationTest {
                 .orElseThrow();
 
         assertEquals(1, evento.getTipoIngressos().size());
+        assertEquals(100,
+                consultarTipoIngresso(uuid).getTotalDisponivel());
+    }
+
+    @Test
+    void deveImpedirMovimentacaoDeTipoIngressoInexistente() {
+        UUID uuid = criarEventoComTipoIngresso();
+
+        assertThrows(TipoIngressoNaoEncontradoException.class, () ->
+                repositorio.reduzirEstoque(
+                        uuid, Setor.CAMAROTE, Definicao.INTEIRA, 10));
+
+        assertThrows(TipoIngressoNaoEncontradoException.class, () ->
+                repositorio.reporEstoque(
+                        uuid, Setor.CAMAROTE, Definicao.INTEIRA, 10));
+
+        Evento evento = repositorio.buscarPorUuid(uuid)
+                .orElseThrow();
+
+        assertEquals(1, evento.getTipoIngressos().size());
+
         assertEquals(100,
                 consultarTipoIngresso(uuid).getTotalDisponivel());
     }

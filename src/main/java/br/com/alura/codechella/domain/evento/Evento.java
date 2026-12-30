@@ -10,6 +10,7 @@ import java.util.Objects;
 import br.com.alura.codechella.domain.ingresso.Definicao;
 import br.com.alura.codechella.domain.ingresso.Setor;
 import java.util.Optional;
+import br.com.alura.codechella.domain.ingresso.TipoIngressoNaoEncontradoException;
 
 public class Evento {
     private final UUID uuid;
@@ -56,8 +57,7 @@ public class Evento {
         this.tipoIngressos.add(tipoIngresso);
     }
 
-    public Optional<TipoIngresso> buscarTipoIngresso(
-            Setor setor, Definicao definicao) {
+    public Optional<TipoIngresso> buscarTipoIngresso(Setor setor, Definicao definicao) {
 
         if (setor == null || definicao == null) {
             throw new IllegalArgumentException(
@@ -71,28 +71,26 @@ public class Evento {
     }
 
 
-    public void reduzirEstoqueDeIngresso(
-            Setor setor, Definicao definicao, int quantidade) {
+    public void reduzirEstoqueDeIngresso(Setor setor, Definicao definicao, int quantidade) {
 
         TipoIngresso ingresso = obterTipoIngresso(setor, definicao);
 
         ingresso.reduzirEstoque(quantidade);
     }
 
-    public void reporEstoqueDeIngresso(
-            Setor setor, Definicao definicao, int quantidade) {
+    public void reporEstoqueDeIngresso(Setor setor, Definicao definicao, int quantidade) {
 
         TipoIngresso ingresso = obterTipoIngresso(setor, definicao);
 
         ingresso.reporEstoque(quantidade);
     }
 
-    private TipoIngresso obterTipoIngresso(
-            Setor setor, Definicao definicao) {
+    private TipoIngresso obterTipoIngresso(Setor setor, Definicao definicao) {
 
         return buscarTipoIngresso(setor, definicao)
-                .orElseThrow(() -> new IllegalArgumentException(
-                        "Tipo de ingresso não encontrado no evento."));
+                .orElseThrow(() ->
+                        new TipoIngressoNaoEncontradoException(
+                                "Tipo de ingresso não encontrado no evento."));
     }
 
     public UUID getUuid(){

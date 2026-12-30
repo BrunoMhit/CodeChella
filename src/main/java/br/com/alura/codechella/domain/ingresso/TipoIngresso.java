@@ -44,7 +44,7 @@ public class TipoIngresso {
         }
 
         if (quantidade > totalDisponivel) {
-            throw new IllegalArgumentException(
+            throw new EstoqueInsuficienteException(
                     "Estoque insuficiente de ingressos.");
         }
 

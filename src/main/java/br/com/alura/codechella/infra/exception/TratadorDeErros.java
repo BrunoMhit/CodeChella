@@ -11,6 +11,8 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import br.com.alura.codechella.domain.ingresso.EstoqueInsuficienteException;
+import br.com.alura.codechella.domain.ingresso.TipoIngressoNaoEncontradoException;
 
 @RestControllerAdvice
 public class TratadorDeErros {
@@ -68,5 +70,21 @@ public class TratadorDeErros {
 
         return ResponseEntity.badRequest()
                 .body("O corpo da requisição contém dados inválidos.");
+    }
+
+    @ExceptionHandler(EstoqueInsuficienteException.class)
+    public ResponseEntity<String> tratarEstoqueInsuficiente(
+            EstoqueInsuficienteException ex) {
+
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(ex.getMessage());
+    }
+
+    @ExceptionHandler(TipoIngressoNaoEncontradoException.class)
+    public ResponseEntity<String> tratarTipoIngressoNaoEncontrado(
+            TipoIngressoNaoEncontradoException ex) {
+
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(ex.getMessage());
     }
 }

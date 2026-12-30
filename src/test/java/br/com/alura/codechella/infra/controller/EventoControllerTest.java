@@ -26,6 +26,8 @@ import br.com.alura.codechella.application.usecases.ReduzirEstoque;
 import java.util.Optional;
 import java.util.UUID;
 import br.com.alura.codechella.application.usecases.BuscarEvento;
+import br.com.alura.codechella.domain.ingresso.EstoqueInsuficienteException;
+import br.com.alura.codechella.domain.ingresso.TipoIngressoNaoEncontradoException;
 
 @WebMvcTest(EventoController.class)
 class EventoControllerTest {
@@ -395,20 +397,22 @@ class EventoControllerTest {
     }
 
     @Test
-    void deveRetornar404AoReduzirEstoqueDeEventoInexistente()
-            throws Exception {
+    void deveRetornar404AoReduzirEstoqueDeTipoIngressoInexistente() throws Exception {
 
         UUID uuid = UUID.randomUUID();
 
         when(reduzirEstoque.reduzirEstoque(
                 uuid, Setor.PISTA, Definicao.INTEIRA, 10))
-                .thenReturn(Optional.empty());
+                .thenThrow(new TipoIngressoNaoEncontradoException(
+                        "Tipo de ingresso não encontrado no evento."));
 
         mockMvc.perform(patch(
                         "/eventos/{uuid}/tipos-ingresso/estoque/reduzir", uuid)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(jsonMovimentacaoEstoque(10)))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isNotFound())
+                .andExpect(content().string(
+                        "Tipo de ingresso não encontrado no evento."));
 
         verify(reduzirEstoque).reduzirEstoque(
                 uuid, Setor.PISTA, Definicao.INTEIRA, 10);
@@ -465,21 +469,23 @@ class EventoControllerTest {
     }
 
     @Test
-    void deveRetornar400QuandoEstoqueForInsuficiente()
+    void deveRetornar409QuandoEstoqueForInsuficiente()
             throws Exception {
 
         UUID uuid = UUID.randomUUID();
 
         when(reduzirEstoque.reduzirEstoque(
                 uuid, Setor.PISTA, Definicao.INTEIRA, 150))
-                .thenThrow(new IllegalArgumentException(
+                .thenThrow(new EstoqueInsuficienteException(
                         "Estoque insuficiente de ingressos."));
 
         mockMvc.perform(patch(
                         "/eventos/{uuid}/tipos-ingresso/estoque/reduzir", uuid)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(jsonMovimentacaoEstoque(150)))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isConflict())
+                .andExpect(content().string(
+                        "Estoque insuficiente de ingressos."));
 
         verify(reduzirEstoque).reduzirEstoque(
                 uuid, Setor.PISTA, Definicao.INTEIRA, 150);
@@ -659,21 +665,21 @@ class EventoControllerTest {
     }
 
     @Test
-    void deveRetornar400AoReporEstoqueDeTipoIngressoInexistente()
-            throws Exception {
+    void deveRetornar404AoReporEstoqueDeTipoIngressoInexistente() throws Exception {
 
         UUID uuid = UUID.randomUUID();
-
         when(reporEstoque.reporEstoque(
                 uuid, Setor.PISTA, Definicao.INTEIRA, 50))
-                .thenThrow(new IllegalArgumentException(
+                .thenThrow(new TipoIngressoNaoEncontradoException(
                         "Tipo de ingresso não encontrado no evento."));
 
         mockMvc.perform(patch(
                         "/eventos/{uuid}/tipos-ingresso/estoque/repor", uuid)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(jsonMovimentacaoEstoque(50)))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isNotFound())
+                .andExpect(content().string(
+                        "Tipo de ingresso não encontrado no evento."));
 
         verify(reporEstoque).reporEstoque(
                 uuid, Setor.PISTA, Definicao.INTEIRA, 50);
