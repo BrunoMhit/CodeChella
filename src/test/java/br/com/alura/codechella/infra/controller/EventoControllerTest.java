@@ -759,4 +759,43 @@ class EventoControllerTest {
         verifyNoInteractions(buscarEvento);
     }
 
+    @Test
+    void deveRetornar400AoReduzirEstoqueDeTipoIngressoInexistente()
+            throws Exception {
+
+        UUID uuid = UUID.randomUUID();
+
+        when(reduzirEstoque.reduzirEstoque(
+                uuid, Setor.PISTA, Definicao.INTEIRA, 10))
+                .thenThrow(new IllegalArgumentException(
+                        "Tipo de ingresso não encontrado no evento."));
+
+        mockMvc.perform(patch(
+                        "/eventos/{uuid}/tipos-ingresso/estoque/reduzir", uuid)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(jsonMovimentacaoEstoque(10)))
+                .andExpect(status().isBadRequest());
+
+        verify(reduzirEstoque).reduzirEstoque(
+                uuid, Setor.PISTA, Definicao.INTEIRA, 10);
+    }
+
+    @Test
+    void deveRetornar400AoReduzirEstoqueComSetorInvalido()
+            throws Exception {
+
+        UUID uuid = UUID.randomUUID();
+
+        String json = jsonMovimentacaoEstoque(10)
+                .replace("PISTA", "SETOR_INVALIDO");
+
+        mockMvc.perform(patch(
+                        "/eventos/{uuid}/tipos-ingresso/estoque/reduzir", uuid)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(reduzirEstoque);
+    }
+
 }
