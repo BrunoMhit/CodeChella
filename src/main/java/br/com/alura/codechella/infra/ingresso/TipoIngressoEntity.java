@@ -10,8 +10,21 @@ import java.util.ArrayList;
 import java.util.List;
 
 @Entity
-@Table(name = "tipo_ingresso")
+@Table(
+        name = "tipo_ingresso",
+        uniqueConstraints = {
+                @UniqueConstraint(
+                        name = "uk_tipo_ingresso_evento_setor_definicao",
+                        columnNames = {
+                                "evento_id",
+                                "setor",
+                                "definicao"
+                        }
+                )
+        }
+)
 public class TipoIngressoEntity {
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -19,20 +32,33 @@ public class TipoIngressoEntity {
     @ManyToOne
     @JsonIgnore
     private EventoEntity evento;
+
     @Enumerated(EnumType.STRING)
     private Setor setor;
 
     @Enumerated(EnumType.STRING)
     private Definicao definicao;
+
     private Double valor;
     private int totalDisponivel;
 
-    @OneToMany(mappedBy = "tipo", cascade = CascadeType.ALL, fetch = FetchType.EAGER)
+    @OneToMany(
+            mappedBy = "tipo",
+            cascade = CascadeType.ALL,
+            fetch = FetchType.EAGER
+    )
     @JsonIgnore
     private List<IngressoEntity> ingressos = new ArrayList<>();
-    protected TipoIngressoEntity(){}
 
-    public TipoIngressoEntity(Setor setor, Definicao definicao, Double valor, int totalDisponivel) {
+    protected TipoIngressoEntity() {
+    }
+
+    public TipoIngressoEntity(
+            Setor setor,
+            Definicao definicao,
+            Double valor,
+            int totalDisponivel) {
+
         this.setor = setor;
         this.definicao = definicao;
         this.valor = valor;
@@ -95,6 +121,4 @@ public class TipoIngressoEntity {
         ingressos.forEach(i -> i.setTipo(this));
         this.ingressos = ingressos;
     }
-
-
 }
