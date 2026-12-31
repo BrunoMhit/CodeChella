@@ -21,6 +21,12 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.*;
 import br.com.alura.codechella.domain.ingresso.EstoqueInsuficienteException;
 import br.com.alura.codechella.domain.ingresso.TipoIngressoNaoEncontradoException;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 @SpringBootTest
 @ActiveProfiles("test")
@@ -184,5 +190,75 @@ class RepositorioDeEventoJpaIntegrationTest {
 
         assertEquals(100,
                 consultarTipoIngresso(uuid).getTotalDisponivel());
+    }
+
+    @Test
+    void deveImpedirReducaoConcorrenteAcimaDoEstoque()
+            throws Exception {
+
+        UUID uuid = criarEventoComTipoIngresso();
+
+        ExecutorService executor =
+                Executors.newFixedThreadPool(2);
+
+        CountDownLatch prontas = new CountDownLatch(2);
+        CountDownLatch inicio = new CountDownLatch(1);
+
+        Callable<Boolean> operacao = () -> {
+
+            prontas.countDown();
+
+            if (!inicio.await(5, TimeUnit.SECONDS)) {
+                throw new IllegalStateException(
+                        "Tempo limite para iniciar a operação.");
+            }
+
+            try {
+                repositorio.reduzirEstoque(
+                        uuid,
+                        Setor.PISTA,
+                        Definicao.INTEIRA,
+                        80
+                ).orElseThrow();
+
+                return true;
+
+            } catch (EstoqueInsuficienteException ex) {
+                return false;
+            }
+        };
+
+        try {
+            Future<Boolean> primeiraOperacao =
+                    executor.submit(operacao);
+
+            Future<Boolean> segundaOperacao =
+                    executor.submit(operacao);
+
+            assertTrue(prontas.await(5, TimeUnit.SECONDS));
+
+            inicio.countDown();
+
+            boolean primeiroResultado =
+                    primeiraOperacao.get(15, TimeUnit.SECONDS);
+
+            boolean segundoResultado =
+                    segundaOperacao.get(15, TimeUnit.SECONDS);
+
+            assertNotEquals(
+                    primeiroResultado,
+                    segundoResultado,
+                    "Somente uma operação deve ser bem-sucedida.");
+
+            assertEquals(
+                    20,
+                    consultarTipoIngresso(uuid).getTotalDisponivel()
+            );
+
+        } finally {
+            inicio.countDown();
+            executor.shutdownNow();
+            executor.awaitTermination(15, TimeUnit.SECONDS);
+        }
     }
 }
