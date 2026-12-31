@@ -28,6 +28,9 @@ import java.util.UUID;
 import br.com.alura.codechella.application.usecases.BuscarEvento;
 import br.com.alura.codechella.domain.ingresso.EstoqueInsuficienteException;
 import br.com.alura.codechella.domain.ingresso.TipoIngressoNaoEncontradoException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 @WebMvcTest(EventoController.class)
 class EventoControllerTest {
@@ -802,6 +805,22 @@ class EventoControllerTest {
                 .andExpect(status().isBadRequest());
 
         verifyNoInteractions(reduzirEstoque);
+    }
+
+    @Test
+    void deveRetornar500SemExporDetalhesInternos()
+            throws Exception {
+
+        when(listarEventos.obterTodosEventos())
+                .thenThrow(new RuntimeException(
+                        "Falha interna na consulta SQL da tabela eventos."));
+
+        mockMvc.perform(get("/eventos"))
+                .andExpect(status().isInternalServerError())
+                .andExpect(content().string(
+                        "Ocorreu um erro interno no servidor."));
+
+        verify(listarEventos).obterTodosEventos();
     }
 
 }

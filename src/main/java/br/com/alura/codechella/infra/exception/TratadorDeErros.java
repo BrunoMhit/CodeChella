@@ -1,42 +1,64 @@
 package br.com.alura.codechella.infra.exception;
 
 import br.com.alura.codechella.application.exception.ValidacaoException;
+import br.com.alura.codechella.domain.ingresso.TipoIngressoDuplicadoException;
+import br.com.alura.codechella.domain.ingresso.EstoqueInsuficienteException;
+import br.com.alura.codechella.domain.ingresso.TipoIngressoNaoEncontradoException;
 import jakarta.persistence.EntityNotFoundException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import br.com.alura.codechella.domain.ingresso.TipoIngressoDuplicadoException;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
-import br.com.alura.codechella.domain.ingresso.EstoqueInsuficienteException;
-import br.com.alura.codechella.domain.ingresso.TipoIngressoNaoEncontradoException;
 
 @RestControllerAdvice
 public class TratadorDeErros {
+
+    private static final Logger logger =
+            LoggerFactory.getLogger(TratadorDeErros.class);
+
     @ExceptionHandler(EntityNotFoundException.class)
     public ResponseEntity tratarErro404() {
         return ResponseEntity.notFound().build();
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity tratarErro400(MethodArgumentNotValidException ex) {
+    public ResponseEntity tratarErro400(
+            MethodArgumentNotValidException ex) {
+
         var erros = ex.getFieldErrors();
-        return ResponseEntity.badRequest().body(erros.stream().map(DadosErroValidacao::new).toList());
+
+        return ResponseEntity.badRequest()
+                .body(erros.stream()
+                        .map(DadosErroValidacao::new)
+                        .toList());
     }
+
     @ExceptionHandler(ValidacaoException.class)
-    public ResponseEntity tratarErroRegraDeNegocio(ValidacaoException ex) {
-        return ResponseEntity.badRequest().body(ex.getMessage());
+    public ResponseEntity tratarErroRegraDeNegocio(
+            ValidacaoException ex) {
+
+        return ResponseEntity.badRequest()
+                .body(ex.getMessage());
     }
 
     @ExceptionHandler(Exception.class)
-    public ResponseEntity tratarErro500(Exception ex) {
-        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Erro: " +ex.getLocalizedMessage());
+    public ResponseEntity<String> tratarErro500(Exception ex) {
+
+        logger.error("Erro interno inesperado na aplicação.", ex);
+
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body("Ocorreu um erro interno no servidor.");
     }
 
-    private record DadosErroValidacao(String campo, String mensagem) {
+    private record DadosErroValidacao(
+            String campo, String mensagem) {
+
         public DadosErroValidacao(FieldError erro) {
             this(erro.getField(), erro.getDefaultMessage());
         }
@@ -44,8 +66,11 @@ public class TratadorDeErros {
 
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     public ResponseEntity<String> tratarErroTipoInvalido(
-            MethodArgumentTypeMismatchException ex){
-        return ResponseEntity.badRequest().body("Valor inválido para o seguinte parâmetro: " + ex.getMessage());
+            MethodArgumentTypeMismatchException ex) {
+
+        return ResponseEntity.badRequest()
+                .body("Valor inválido para o seguinte parâmetro: "
+                        + ex.getMessage());
     }
 
     @ExceptionHandler(TipoIngressoDuplicadoException.class)
