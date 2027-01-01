@@ -375,4 +375,66 @@ class RepositorioDeEventoJpaIntegrationTest {
                 consultarTipoIngresso(uuid).getTotalDisponivel()
         );
     }
+
+    @Test
+    void devePermitirReducoesConcorrentesComEstoqueSuficiente()
+            throws Exception {
+
+        UUID uuid = criarEventoComTipoIngresso();
+
+        ExecutorService executor =
+                Executors.newFixedThreadPool(2);
+
+        CountDownLatch prontas = new CountDownLatch(2);
+        CountDownLatch inicio = new CountDownLatch(1);
+
+        Callable<Boolean> operacao = () -> {
+
+            prontas.countDown();
+
+            if (!inicio.await(5, TimeUnit.SECONDS)) {
+                throw new IllegalStateException(
+                        "Tempo limite para iniciar a operação.");
+            }
+
+            repositorio.reduzirEstoque(
+                    uuid,
+                    Setor.PISTA,
+                    Definicao.INTEIRA,
+                    30
+            ).orElseThrow();
+
+            return true;
+        };
+
+        try {
+            Future<Boolean> primeiraOperacao =
+                    executor.submit(operacao);
+
+            Future<Boolean> segundaOperacao =
+                    executor.submit(operacao);
+
+            assertTrue(prontas.await(5, TimeUnit.SECONDS));
+
+            inicio.countDown();
+
+            assertTrue(
+                    primeiraOperacao.get(15, TimeUnit.SECONDS)
+            );
+
+            assertTrue(
+                    segundaOperacao.get(15, TimeUnit.SECONDS)
+            );
+
+            assertEquals(
+                    40,
+                    consultarTipoIngresso(uuid).getTotalDisponivel()
+            );
+
+        } finally {
+            inicio.countDown();
+            executor.shutdownNow();
+            executor.awaitTermination(15, TimeUnit.SECONDS);
+        }
+    }
 }
